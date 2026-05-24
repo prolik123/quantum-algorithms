@@ -1,160 +1,177 @@
 \section{Computational Complexity and Quantum Advantage}
 
-[Przepisz to]
-To really understand what makes a quantum computer computationally "powerful," we need to define the mathematical boundaries of what it can actually do. 
-Instead of relying on vague claims, we place quantum algorithms into the well-established framework of classical computational complexity theory \cite{arora2009computational}. 
-This gives us an objective, rigorous way to compare how quantum algorithms scale against the absolute best classical methods as the size of a problem grows.
+To evaluate the capabilities of quantum computers, it is necessary to define boundaries within the framework of computational complexity theory
+\cite{arora2009computational}. 
 
 \subsection{Definitions of Complexity Classes}
-Before we can map out the territory of quantum advantage, we need to define our key complexity classes. 
-Think of these classes as buckets that group computational problems based on how quickly their time and memory requirements blow up as the size of the input, $N$, gets larger.
+Complexity classes categorize problems based on the resources such as time and memory required to solve them with respect to the input size $N$. 
+The classes needed for comparing classical and quantum computation are defined below.
 
 \begin{itemize}
     \item \textbf{P (Polynomial Time):} 
-    The bread and butter of classical computing. 
-    This is the class of problems that a standard computer can solve efficiently, meaning the runtime scales gracefully (like $N^2$ or $N^3$).
-
-    \item \textbf{ZPP (Zero-error Probabilistic Polynomial time):} 
-    Imagine a classical computer with a random coin. 
-    It uses randomness to speed things up, and when it finally gives an answer, it is always 100\% correct. 
-    However, we only guarantee that it finishes quickly \textit{on average}. 
-    Formally, $\text{ZPP} = \text{RP} \cap \text{co-RP}$.
-
-    \item \textbf{RP (Randomized Polynomial time):} 
-    A classical algorithm that runs quickly and uses randomness, but is slightly pessimistic. 
-    If the true answer is "no", it always correctly says "no". 
-    If the true answer is "yes", it might accidentally say "no", but it has at least a 50\% chance of getting the "yes" right.
+    The class of decision problems solvable by a deterministic Turing machine in polynomial time.
 
     \item \textbf{BPP (Bounded-error Probabilistic Polynomial time):} 
-    This is the gold standard for practical classical algorithms. 
-    The computer runs quickly but might make a mistake on both "yes" and "no" answers. 
-    However, the probability of being right is always bounded strictly away from a coin flip (typically defined as $\geq 2/3$). 
-    Because it's reliably better than 50/50, we can just run the program a few times and take a majority vote to confidently find the truth \cite{arora2009computational}.
-
-    \item \textbf{NP (Nondeterministic Polynomial time):} 
-    These are problems that might be incredibly hard to solve from scratch, but if someone hands you the correct answer (a "witness"), you can verify it very quickly. 
-    Think of a Sudoku puzzle: hard to fill out, but trivial to check if it's right.
+    The class of decision problems solvable by a probabilistic Turing machine in polynomial
+    time with an error probability bounded away from $\frac{1}{2}$ (typically $\leq \frac{1}{3}$). By running
+    the algorithm multiple times and taking a majority of results the error probability can be reduced to $0$ \cite{arora2009computational}.
 
     \item \textbf{BQP (Bounded-error Quantum Polynomial time):} 
-    The quantum sibling to BPP. 
-    This is the exact class of problems that a quantum computer can solve efficiently. 
-    It allows for a small margin of error (at most $1/3$), but just like BPP, we can easily shrink that error to near zero by running the quantum circuit a few extra times and taking a vote \cite{bernstein1997, nielsen2010quantum}.
+    The quantum analogue to BPP. It contains decision problems solvable by a quantum Turing
+    machine in polynomial time, with an error probability of at most $\frac{1}{3}$. As with BPP,
+    the error probability can be reduced via classical majority voting \cite{bernstein1997, nielsen2010quantum}.
 
     \item \textbf{PP (Probabilistic Polynomial time):} 
-    A bizarre and incredibly powerful theoretical class. 
-    A classical computer guesses the answer, and it only needs to be right strictly more than 50\% of the time—even if it's 50.0000001\%. 
-    Because the margin is so razor-thin, taking a majority vote would physically require an exponential number of runs. 
-    Despite being physically impractical, it is a mathematical behemoth that easily swallows up both NP and BQP \cite{adleman1997}.
+    The class of decision problems solvable by a probabilistic Turing machine in polynomial time, 
+    where the probability of answering correctly is strictly greater than $\frac{1}{2}$. 
+    Unlike BPP, the success probability is not bounded away from $\frac{1}{2}$ (e.g. $\frac{1}{2} + \frac{1}{2^N}$), meaning error reduction via
+    majority voting generally requires an exponential number of repetitions \cite{adleman1997}.
 
     \item \textbf{PSPACE (Polynomial Space):} 
-    Problems that can be solved using a reasonable (polynomial) amount of memory. 
-    The catch? There is no time limit, meaning the computer might take until the heat death of the universe to finish its calculation.
+    The class of decision problems solvable by a deterministic Turing machine using a
+    polynomial amount of memory space (tape length), with no restriction on total execution time.
 \end{itemize}
 
 \begin{figure}[hbt!]
     \centering
     \includegraphics[width=0.8\textwidth]{Randomised_Complexity_Classes.jpg}
-    \caption{Euler diagram illustrating the theoretical relationships and hierarchy of classical and quantum computational complexity classes. Source: Wikipedia}
+    \caption{Euler diagram illustrating the theoretical relationships and hierarchy of classical and quantum computational complexity classes. Source: \cite{wiki_bqp}.}
     \label{fig:complexity_euler}
 \end{figure}
 
-\subsection{Proofs of Inclusion}
-Now that we have our classes, we can conceptually stack them like Russian nesting dolls: $\text{P} \subseteq \text{ZPP} \subseteq \text{RP} \subseteq \text{BPP} \subseteq \text{BQP} \subseteq \text{PP} \subseteq \text{PSPACE}$. 
-While almost every computer scientist firmly believes that BQP is strictly mathematically larger than BPP—implying quantum computers can efficiently solve problems that classical computers inherently cannot—proving this strict separation remains one of the greatest open problems in theoretical computer science. 
-We can, however, definitively prove the inclusion boundaries. 
-Let's walk through the intuition for why these theoretical dolls fit inside each other.
+\subsection{Proofs of Inclusions}
+The relationship between these complexity classes is established through a series of inclusions: $\text{P} \subseteq \text{BPP} \subseteq \text{BQP} \subseteq
+\text{PP} \subseteq \text{PSPACE}$. While it is conjectured that BQP is strictly larger class
+than BPP, which would formalize the concept of quantum advantage, however that fact still 
+remains to be an open problem. However, the non strict inclusions can be proven as follows:
 
-\textbf{Theorem 1:} $\text{P} \subseteq \text{BPP}$
+\begin{theorem}
+    $\text{P} \subseteq \text{BPP}$
+\end{theorem}
 \begin{proof}
-This one is almost trivially true. 
-Suppose we have a problem that can be solved perfectly by a standard deterministic computer (Class P). 
-We can simply hand this exact same problem to a randomized computer (Class BPP) and instruct it to never roll its dice. 
-Because the program never uses randomness, it behaves exactly like the deterministic machine, succeeding with 100\% certainty. 
-Since 100\% is well above the 66\% success threshold required by BPP, the problem comfortably fits inside it.
+    Let $L \in \text{P}$ be a decision problem. 
+    By definition, there exists a deterministic polynomial time algorithm that solves $L$ with an error probability of $0$. 
+    A probabilistic polynomial time algorithm can evaluate this same algorithm without utilizing any randomness and solve the problem with an error probability of $0$, 
+    which satisfies the $\leq 1/3$ error bound required for BPP.
 \end{proof}
 
-\textbf{Theorem 2:} $\text{BPP} \subseteq \text{BQP}$
+\begin{theorem}
+    $\text{BPP} \subseteq \text{BQP}$
+\end{theorem}
 \begin{proof}
-Can a quantum computer simulate a randomized classical one? Yes, and the process requires exactly two conceptual steps.
+    To prove this inclusion, we must demonstrate that a quantum computer can efficiently 
+    simulate any bounded-error probabilistic classical polynomial time algorithm. A standard BPP 
+    algorithm relies on two components: deterministic classical logic and a source of unbiased random coin flips. 
 
-First, we must deal with the fact that quantum mechanics is fundamentally reversible. 
-Standard classical computers throw away information (for example, an AND gate irreversibly crushes two bits into one). 
-However, Bennett's theorem mathematically proves that any classical program can be rewritten into a perfectly reversible one using energy-conserving logic like the Toffoli gate, incurring only a tiny structural overhead \cite{bennett1973}. 
+    First, standard logic gates (e.g., AND, OR) are irreversible, which means that they cannot be natively executed as unitary quantum operations. 
+    However, as demonstrated by Bennett \cite{bennett1973}, any irreversible classical circuit can be coverted to a 
+    reversible circuit using basic logic gates (such as the Toffoli gate). 
+    This coversion preserves the computational logic while incurring at most a polynomial overhead in both space and execution time.
 
-Second, the classical BPP machine needs random coin flips to operate. 
-A quantum computer is arguably nature's perfect random number generator. 
-By taking a fresh qubit in the $\ket{0}$ state and hitting it with a Hadamard gate, we create a perfect 50/50 superposition:
-\bigskip
-\begin{equation}
-    H\ket{0} = \frac{1}{\sqrt{2}}(\ket{0} + \ket{1})
-\end{equation}
-\bigskip
-Measuring this qubit yields a perfectly unbiased, fundamentally unpredictable random bit. 
+    Second, a BPP algorithm requires a sequence of random bits. A quantum machine can 
+    generate uniformly distributed random bits by applying a Hadamard gate to a set of qubits initialized in the $\ket{0}$ state:
+    \bigskip
+    \begin{equation}
+        H\ket{0} = \frac{1}{\sqrt{2}}(\ket{0} + \ket{1})
+    \end{equation}
+    \bigskip
 
-By feeding a steady stream of these quantum coin flips into our reversible classical circuit, the quantum computer flawlessly mimics the classical BPP machine. 
-It preserves the exact same probability of success, definitively proving that a quantum computer can do everything a randomized classical computer can do.
+    Measuring this superposition yields a $0$ or a $1$ with equal probability, providing a source of unbiased randomness. 
+
+    Using these quantum generated random bits as inputs into the reversible classical circuit, 
+    a quantum computer simulates the BPP algorithm. 
+    Because both the reversibility conversion and the randomness generation require only polynomial time, 
+    the entire simulation hold the polynomial time boundary of BPP. The probability of success remains unchanged, satisfying the bounded-error requirements of BQP. 
+    Therefore, $\text{BPP} \subseteq \text{BQP}$.
+\end{proof}
+ 
+\begin{comment}
+\begin{theorem}[\cite{adleman1997}]
+    $\text{BQP} \subseteq \text{PP}$
+\end{theorem}
+\begin{proof}
+    Calculating a quantum probability requires summing transition amplitudes that may have both positive and negative phases. 
+    A classical probabilistic machine cannot directly calculate negative probabilities, 
+    but a PP machine can simulate this interference by using its non deterministic decision tree.
+
+    The computation of a BQP machine can be restructured so that positive and negative amplitude 
+    contributions are mapped to the accepting and rejecting computational branches of the PP machine. 
+    If a quantum computational path yields a positive amplitude, the classical machine 
+    generates a proportional number of accepting branches, similarly for a negative amplitude, 
+    the machine generates a proportional number of rejecting branches. 
+
+    When the PP machine evaluates the computation on such built branches, the net difference 
+    between the number of accepting and rejecting paths mirrors the sum of the quantum amplitudes. 
+
+    This simulation generates an exponential number of branches (e.g., $M = 2^N$ for an $N$-gate circuit). 
+    The probability of getting the proper result in our simulation is the ratio of correct branches to total branches. 
+    If the net difference between branches is $\Delta$, the probability is equal to $\frac{1}{2} + 
+    \frac{\Delta}{2M}$. Because the denominator $M$ grows exponentially, the $\frac{\Delta}{2M}$ 
+    term shrinks exponentially. Due to that, while the correct result branches are strict majority, 
+    they do so by an exponentially small margin (i.e., $1/2 + \mathcal{O}(2^{-N})$). 
+    This margin perfectly satisfies the unbounded $> 1/2$ requirement of the PP complexity class proving that $\text{BQP} \subseteq \text{PP}$.
+\end{proof}
+\end{comment}
+
+\begin{theorem}[\cite{bernstein1997}]
+    $\text{BQP} \subseteq \text{PSPACE}$
+\end{theorem}
+\begin{proof}
+    This inclusion can be demonstrated using the sum over histories formulation.
+
+    \begin{figure}[hbt!]
+        \centering
+        \includegraphics[width=0.7\textwidth]{Sum_of_histories_tree.png}
+        \caption{A computational tree representing the Feynman sum over histories approach for evaluating the probability amplitudes of quantum circuits. 
+        Source: \cite{wiki_bqp}.}
+        \label{fig:sum_of_histories}
+    \end{figure}
+
+    Let's consider a quantum circuit consisting of $m$ sequential gates $U_1, U_2, \dots, U_m$.
+    The transition from an initial state $\ket{x}$ to a final state $\ket{y}$ is
+    given by:
+
+    \bigskip
+    $$
+        \bra{y} U_m U_{m-1} \dots U_1 \ket{x}
+    $$
+    \bigskip
+
+    Inserting complete sets of basis states between each operator expresses the amplitude as a sum over all possible intermediate computational paths:
+    
+    \bigskip
+    $$
+        \sum_{z_1, \dots, z_{m-1}} \bra{y} U_m \ket{z_{m-1}} \bra{z_{m-1}} U_{m-1} \ket{z_{m-2}}
+        \dots \bra{z_1} U_1 \ket{x}
+    $$
+    \bigskip
+
+    For an $n$ qubit system evaluating $m$ gates, there are $2^{nm}$ possible paths. Storing
+    all intermediate states simultaneously would require exponential space. However, we can use depth first search on a classical
+    machine and evaluate this sum storing at once only informations about one path, not the whole tree. 
+    
+    The machine computes the amplitude contribution of a single path, adds it to a running
+    numerical total, and reuses the memory to evaluate the next path. The algorithm only needs
+    to store the current state sequence and the accumulated amplitude scalar. Since both $n$ and
+    $m$ are polynomial in the input size, the space required to store these variables is
+    bounded by a polynomial. Therefore, the simulation operates within PSPACE. 
+    In the similar way it can be proven that $\text{PP} \subseteq \text{PSPACE}$.
 \end{proof}
 
-\textbf{Theorem 3:} $\text{BQP} \subseteq \text{PSPACE}$
+\begin{comment}
+\begin{theorem}
+    $\text{PP} \subseteq \text{PSPACE}$
+\end{theorem}
 \begin{proof}
-This theorem asks a fascinating question: could a classical computer simulate a quantum one if we gave it unlimited time, but strictly limited memory? 
-The answer is yes, using an intuitive method inspired by Richard Feynman's sum-over-histories \cite{bernstein1997}.
+    A PP machine evaluates a nondeterministic computation where the acceptance condition
+    depends on the majority of computational paths. Similar to the proof of Theorem 3, a
+    deterministic Turing machine can simulate this by performing a depth first search over the
+    probabilistic execution tree.
 
-\begin{figure}[hbt!]
-    \centering
-    \includegraphics[width=0.7\textwidth]{Sum_of_histories_tree.png}
-    \caption{A computational tree representing the Feynman sum-over-histories approach for evaluating the probability amplitudes of quantum circuits. Source: Wikipedia}
-    \label{fig:sum_of_histories}
-\end{figure}
-
-Imagine the execution of a quantum circuit as a massive branching tree of possibilities. 
-If a circuit is made of $m$ sequential gates $U_1, U_2, \dots, U_m$, the transition amplitude from a starting state $\ket{x}$ to a final state $\ket{y}$ is mathematically defined as:
-\bigskip
-\begin{equation}
-    \bra{y} U_m U_{m-1} \dots U_1 \ket{x}
-\end{equation}
-\bigskip
-
-By breaking this down, we can view it as a sum over every possible intermediate state, $z$, at every step of the computation:
-\bigskip
-\begin{equation}
-    \sum_{z_1, \dots, z_{m-1}} \bra{y} U_m \ket{z_{m-1}} \bra{z_{m-1}} U_{m-1} \ket{z_{m-2}} \dots \bra{z_1} U_1 \ket{x}
-\end{equation}
-\bigskip
-
-At every single gate operation, the universe of the simulation splits into different paths, each carrying a tiny piece of this complex probability amplitude. 
-Because a quantum register with $n$ qubits evaluating $m$ gates creates $2^{nm}$ possible branches, a classical computer would take practically forever to calculate this massive sum. 
-
-However, it does not need to store that entire branching universe in its RAM at once. 
-Instead, it can use a simple depth-first search. 
-The classical computer traces one single, isolated path all the way from the root to the leaf, calculates its specific amplitude, adds it to a running numerical tally, and then completely overwrites that path in memory to calculate the next one. 
-
-To pull this off, the classical computer only needs to remember two things: the chronological sequence of the current path, and the running probability total. 
-Because the circuit size is polynomial, both of these metrics require very few bits to track—scaling only polynomially with the size of the input. 
-Since the active memory ceiling stays low even as the execution time stretches toward infinity, the entire simulation comfortably operates within PSPACE.
+    The deterministic machine traverses each branch sequentially, maintaining a scalar counter
+    of the number of accepting paths. After traversing all branches, it accepts if the final
+    counter exceeds half of the total paths. The only memory required is the space to store the
+    current path sequence and the running counter, both of which scale polynomially with the
+    input size. Thus, PP is contained in PSPACE.
 \end{proof}
-
-\textbf{Theorem 4:} $\text{BQP} \subseteq \text{PP}$
-\begin{proof}
-As we just saw, calculating a quantum probability requires adding up a staggering number of paths. 
-Some of these paths have positive phases (constructive interference) and some have negative phases (destructive interference). 
-A PP machine—a theoretical classical computer that non-deterministically guesses answers and only needs to be right slightly more than half the time—is perfectly engineered for this kind of mathematical balancing act.
-
-We can cleverly program the PP machine so that its accepting and rejecting branches physically mirror the positive and negative phase contributions of the quantum circuit \cite{adleman1997}. 
-Because the PP class allows for an incredibly razor-thin margin of error, it can absorb the bounded 66\% success rate of the BQP machine and translate it into a classical probability that simply floats above 50\%. 
-In short, the theoretical power of unbounded classical guessing is vast enough to mathematically simulate quantum wave interference.
-\end{proof}
-
-\textbf{Theorem 5:} $\text{PP} \subseteq \text{PSPACE}$
-\begin{proof}
-Finally, can we simulate that incredibly powerful PP guessing machine using limited memory? 
-Absolutely, by using the exact same depth-first search trick we applied in Theorem 3. 
-
-The probabilistic PP machine generates a massive decision tree of random coin flips. 
-Instead of evaluating the whole tree at once, a deterministic classical machine can methodically walk down one branch at a time. 
-It keeps a running classical counter of how many branches ultimately end in an "accept" state. 
-Once it painstakingly finishes checking every single branch, it simply asks one question: is the final counter greater than half of the total branches? 
-
-Keeping track of the current path and maintaining a single numerical counter only takes a polynomial amount of memory space. 
-Therefore, the PP class fits securely inside the bounds of PSPACE.
-\end{proof}
+\end{comment}

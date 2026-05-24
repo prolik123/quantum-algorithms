@@ -5,7 +5,7 @@
 %
 %
 
-Let's consider problem of searching an unstructured list or database. 
+Let's consider the problem of searching an unstructured list or database. 
 Let $X = \{0, 1\}^n$ be a search space consisting of $N = 2^n$ distinct elements. 
 %
 %
@@ -21,15 +21,15 @@ while for all other elements $x \neq x^*$, $f(x) = 0$ \cite{nielsen2010quantum}.
 \bigskip
 %
 %
-Using a classic computers with lack of underlying structure or some specific order of elemetns in the database have no 
+Using classical computers with a lack of underlying structure or specific order of elements in the database has no 
 algorithmic strategy that can do it faster than just a linear search. 
 %
 %
-To find the proper element, an algorithm must evaluate $f(x)$ for every element in the database which could be up to $N$ times, 
-which at the worst case time will result in complexity of $\mathcal{O}(N)$ and in an average case using $N/2$ queries.
+To find the proper element, an algorithm must evaluate $f(x)$ for every element in the database, which could be up to $N$ times, 
+which in the worst case time will result in a complexity of $\bigO(N)$, and in an average case using $N/2$ queries.
 %
 %
-Grover's algorithm allows to improve this limit. It allows to finding such target using only $\mathcal{O}(\sqrt{N})$ queries.
+Grover's algorithm allows improving this limit. It allows finding such a target using only $\bigO(\sqrt{N})$ queries.
 %
 %
 
@@ -37,7 +37,7 @@ Grover's algorithm allows to improve this limit. It allows to finding such targe
 %
 %
 
-The algorithm operates on $n$ qubits initializated to the ground state $\ket{0}^{\otimes n}$. 
+The algorithm operates on $n$ qubits initialized to the ground state $\ket{0}^{\otimes n}$. 
 The idea of the procedure relies on the repeated application of an operator $\mathcal{G}$, defined as the Grover iteration. 
 %
 %
@@ -65,6 +65,9 @@ The Grover iteration $\mathcal{G} = U_s U_f$ consist of two unitary operators \c
 %
 %
 
+% May not be needed later
+\newpage
+
 \begin{figure}[htbp]
     \centering
      \includegraphics[width=1\textwidth]{grover_algo.jpg}
@@ -80,7 +83,7 @@ The whole process is described in more details below in Algorithm \ref{alg:grove
 \caption{Grover's Search Algorithm}\label{alg:grover}
 \begin{algorithmic}[1]
 \setlength{\itemsep}{0.5em}
-\State \textbf{Input:} A oracle $U_f$, eavluating $f(x)$ and flipping the phase of $\ket{x^*}$ (it is our black box).
+\State \textbf{Input:}An oracle $U_f$, evaluating $f(x)$ and flipping the phase of $\ket{x^*}$ (it is our black box). 
 \State \textbf{Output:} The target state $\ket{x^*}$ with success probability $P \approx 1$.
 \State Initialize a $n$ qubits to the base state: $\ket{\psi_0} = \ket{0}^{\otimes n}$
 \State Apply the Hadamard gate $H^{\otimes n}$ to get a uniform superposition $\ket{s}$:
@@ -101,14 +104,14 @@ The whole process is described in more details below in Algorithm \ref{alg:grove
 %
 
 \bigskip
-The correctness and idea why Grover's algorithm works are best understood through a geometric lens \cite{brassard2002quantum, boyer1998tight}. 
-The initial state and all it's subsequent operations are symmetric with respect to the elements other than a target one. 
+The correctness and the idea why Grover's algorithm works are best understood through a geometric lens \cite{brassard2002quantum, boyer1998tight}. 
+The initial state and all its subsequent operations are symmetric with respect to the elements other than the target one. 
 Due to that entire execution of the algorithm can be restricted to a real, two dimensional Hilbert subspace. 
 %
 %
 
 \bigskip
-We define an orthonormal basis for this space. It will constist of two vectors, the target state $\ket{x^*}$ and a state $\ket{s'}$, 
+We define an orthonormal basis for this space. It will consist of two vectors, the target state $\ket{x^*}$ and a state $\ket{s'}$, 
 where $\ket{s'}$ will be the uniform superposition of all other elements:
 \bigskip
 \begin{equation}
@@ -118,7 +121,7 @@ where $\ket{s'}$ will be the uniform superposition of all other elements:
 %
 %
 
-Using that fact we can now write a starting uniform superposition $\ket{s}$ as a linear combination of these two basis vectors:
+Using that fact we can now write the starting uniform superposition $\ket{s}$ as a linear combination of these two basis vectors:
 \bigskip
 \begin{equation}
     \ket{s} = \sin(\theta)\ket{x^*} + \cos(\theta)\ket{s'}
@@ -140,6 +143,7 @@ Within that 2D plane, the operations $U_f$ and $U_s$ can be interpreted by the f
 %
 
 \bigskip
+
 On a two dementional plane, the product of two reflections results in a rotation. 
 The angle between the reflection axes ($\ket{s'}$ and $\ket{s}$) is $\theta$ and their product is $\mathcal{G} = U_s U_f$, 
 which means that the rotation angle is $2\theta$ towards the target state $\ket{x^*}$. 
@@ -151,15 +155,15 @@ The transformation matrix for a single Grover iteration is:
 \bigskip
 \begin{equation}
     \mathcal{G} = \begin{pmatrix} 
-    \cos (2\theta) & \sin (2\theta) \\ 
-    -\sin (2\theta) & \cos (2\theta) 
+        \cos (2\theta) & \sin (2\theta) \\ 
+        -\sin (2\theta) & \cos (2\theta) 
     \end{pmatrix}
 \end{equation}
 \bigskip
 %
 %
 
-Applying $\mathcal{G}$ $k$ times to the initial state $\ket{s}$ in iteration, just compounds this rotation $k$ times, which can be noted as:
+Applying $\mathcal{G}$ $k$ times to the initial state $\ket{s}$ in iterations just compounds this rotation $k$ times, which can be noted as:
 \bigskip
 \begin{equation}
     \mathcal{G}^k \ket{s} = \sin((2k+1)\theta)\ket{x^*} + \cos((2k+1)\theta)\ket{s'}
@@ -174,7 +178,7 @@ by the squared amplitude: $P_k = \sin^2((2k+1)\theta)$.
 %
 
 \bigskip
-To maximize this probability of the correct output, we want to ensure the state vector is align as closely as possible to the $\ket{x^*}$ axis, 
+To maximize this probability of the correct output, we want to ensure the state vector is aligned as closely as possible to the $\ket{x^*}$ axis, 
 that means the argument of the sine function should be close to $\pi/2$:
 \bigskip
 \begin{equation}
@@ -194,6 +198,7 @@ Assuming that $N$ is big enough we can use small angle approximation, which mean
 %
 
 Which after putting this into our equation gives us the optimal number of Grover iterations:
+
 \bigskip
 \begin{equation}
     k \approx \frac{\pi}{4}\sqrt{N}
@@ -228,84 +233,195 @@ It is easy to assume that each iteration also consists of a constant number of e
 %
 Constructing the MCX gate that is used in the diffuser requires $\bigO(n)$ or $\bigO(n^2)$ elementary gates (depending on whether ancilla 
 qubits are available) \cite{barenco1995elementary}. 
-Since $n = \log_2 N$, the total number of the complexity is $\bigO(\sqrt{N} (\log N + T_f))$, where $T_f$ is a number of gates that the $U_f$ is constructed from. 
-However, using the Solovay-Kitaev theorem, it can be constructed with the accuary of $\epsilon$ using only $\bigO(polylog(\frac{1}{\epsilon}))$. 
-Knowing that, we may clearly tell that Gorver algorithm is in BQP class. 
-It have been proven by Zalka and Bennett et al. \cite{zalka1999grover, bennett1997strengths}, that the $\bigO(\sqrt{N})$ 
+Since $n = \log_2 N$, the total time complexity is $\bigO(\sqrt{N} (\log N + T_f))$, where $T_f$ is the number of gates that the $U_f$ is constructed from. 
+However, using the Solovay-Kitaev theorem, it can be constructed with the accuracy of $\epsilon$ using only $\bigO(\text{polylog}(\frac{1}{\epsilon}))$. 
+Knowing that, we may clearly tell that Grover's algorithm is in the BQP class. 
+It has been proven by Zalka and Bennett et al. \cite{zalka1999grover, bennett1997strengths}, that the $\bigO(\sqrt{N})$ 
 bound is asymptotically optimal for the unstructured search problem. 
 %
 %
 %
 %
 
-\subsection{Synthesis and Implementation}
 
-Trying to put the theory of the algorithm to a practical implementation result in necessary of decomposing the abstract 
-operators into elementary hardware instructions. 
-In our case the algorithm was implemented using the Qiskit quantum framework \cite{qiskit2023}.
+\subsection{Exact Quantum Search}
+%
+%
+
+As mentioned in the previous section, the standard Grover's algorithm is optimal for general unstructured search, but it has a problem in it. 
+Its success probability is not exactly $1$, and also, what is a bigger issue, it has the overshooting effect. 
+To address these issues several other variants of the Grover's algorithm have been developed.
+
+\subsubsection{Idea of Exact Quantum Search}
+
+In the standard version of Grover's algorithm, we perform $k \approx \frac{\pi}{4}\sqrt{\frac{N}{M}}$ iterations, where $M$ is the number of solutions. 
+Let's further denote $\sqrt{\frac{N}{M}}$ as $Q$.
+As we know, $k$ must be an integer, which means it is already an approximation so we may not align perfectly with the correct angle. 
+Also due to the formula using small angle approximation, the number of iterations may differ even more from the target state vector $\ket{x^*}$. 
+The final success probability $P_k = \sin^2((2k+1)\theta)$ is typically 
+quite close to $1$, but sometimes that may result in an issue.
+%
+%
 
 \bigskip
-The design architecture isolates the problem specific Oracle (as it will be given on the input) 
-from the generalized Grover Diffuser ($U_s$). 
-To create the diffuser expression $2\ket{s}\bra{s} - I$ it will be required to use a specific sequence of baiscs gates. 
-As shown in code below, the quantum circuit will be constructed as follows:
-\begin{enumerate}
-    \item A global layer of Hadamard gates transforms the computational basis into the phase basis, which results in 
-    converting the $\ket{s}$ state into a $\ket{0}^{\otimes n}$ state.
+The \textit{Exact Quantum Search} variant, first proposed by Long \cite{long2001grover}, modifies the algorithm
+to guarantee a correct answer (excluding the errors from floating point arithmetic). 
+In short, it performs the standard Grover iterations until the state vector is within a single step of the target, 
+then using one step it will try to align with the target angle perfectly.
+%
+%
 
-    \item Pauli-X gate flip the register, mapping the $\ket{0}^{\otimes n}$ state to the 
-    $\ket{1}^{\otimes n}$ state so that multi-controlled gates can properly target it.
+\bigskip
+In the standard algorithm, every iteration rotates the state vector by an angle of $2\theta$. 
+After $k$ full iterations, the total angle relative to the starting uniform superposition is $(2k+1)\theta$.
+As described earlier, to perform a correct measurement, that angle should equal to $\frac{\pi}{2}$. 
+So to solve the problem with $k$ being a whole number, we should at the end rotate the vector by $\delta$, which is defined as $\delta = \frac{\pi}{2} - (2k+1)\theta$.
+%
+%
 
-    \item A multi controlled Z gate applies the necessary negative phase shift. 
-    In Qiskit, this is synthesized using a multi-controlled X (MCX) gate, 
-    bordered by Hadamard gates on the target qubit which shift the bit flip into a phase flip \cite{barenco1995elementary}.
-    As noted earlier, this MCX gate consist of $\bigO(n)$ or $\bigO(n^2)$ elementary gates in the physical circuit, where $n$ is the number of qubits.
-    \item Pauli-X and Hadamard gates applied again to reverse the basis transformations and complete the reflection.
-\end{enumerate}
+\bigskip
+To also ensure that this computation is fully accurate, we must stop relying on the small angle approximation (which was $\theta \approx \frac{1}{Q}$). 
+Instead we will calculate the initial angle using a formula:
+\bigskip
+\begin{equation}
+    \theta = \arcsin (\frac{1}{Q})
+\end{equation}
+\bigskip
+Due to that the gap $\delta$ is known precisely.
+%
+%
 
-% for now at least 
-\newpage
-\begin{lstlisting}[
-    language=Python, 
-    title={Construction of the Diffusion Operator ($U_s$) using Qiskit.}, 
-    label={lst:diffuser},              
-    basicstyle=\ttfamily\small,    
-    backgroundcolor=\color{gray!5},
-    frame=single, 
-    rulecolor=\color{gray!40},     
-    framesep=5pt,                 
-    numbers=left, 
-    numberstyle=\tiny\color{gray}, 
-    numbersep=10pt,                
-    commentstyle=\color{green!50!black}\itshape, 
-    keywordstyle=\color{blue}\bfseries, 
-    stringstyle=\color{red!80!black},
-    showstringspaces=false,
-    breaklines=true,
-    aboveskip=1.5em,              
-    belowskip=1.5em                
-]
-def _build_diffuser(self) -> QuantumCircuit:
-    qc = QuantumCircuit(self.num_qubits, name="Diffuser")
+\bigskip
+The initial angle formula comes from the definition of the uniform superposition.
+At the start of the algorithm, the probability amplitude of finding the target state is exactly $\frac{1}{Q}$ 
+(comes right from the distribution after using the Hadamard gate). 
+%
+%
+In the geometric representation, this initial amplitude corresponds to the sine of the starting angle $\theta$, 
+which gives us the exact equation $\sin(\theta) = \frac{1}{Q}$. 
+By applying the inverse sine function, we can extract the precise angle.
+%
+%
 
-    # 1. Transform back to the computational basis
-    qc.h(range(self.num_qubits))
-    
-    # 2. Invert states to target the |0...0> component
-    qc.x(range(self.num_qubits))
+\bigskip
+Using that two improvements we can in theory achieve the deterministic result of the search algorithm.
 
-    # 3. Apply Multi-Controlled Z to flip the phase
-    target_qubit = self.num_qubits - 1
-    control_qubits = list(range(self.num_qubits - 1))
-    
-    qc.h(target_qubit)
-    if control_qubits:
-        qc.mcx(control_qubits, target_qubit)
-    qc.h(target_qubit)
+\subsection{Fixed-Point Quantum Search}
+%
+%
+\subsubsection{Idea of Fixed-Point Quantum Search}
 
-    # 4. Revert the state inversion and basis change
-    qc.x(range(self.num_qubits))
-    qc.h(range(self.num_qubits))
+A significant problem of the standard algorithm is its periodicity.
+If the number of target solutions $M$ is unknown, it is impossible (or at least hard) to compute the optimal number of iterations $k$ to perform. 
+Performing too many iterations in the algorithm causes the state vector to rotate past the $\ket{x^*}$ axis, which results in 
+decreasing the success probability (Overshooting effect).
+%
+%
 
-    return qc
-\end{lstlisting}
+\bigskip
+The \textit{Fixed-Point Quantum Search} addresses this by changing the geometry of the operations. 
+Introduced by Yoder, Low, and Chuang \cite{yoder2014fixed}, this variant replaces the standard $\pi$ ($180^\circ$) 
+phase shifts in both the phase oracle ($U_f$) and the diffusion operator ($U_s$) with a phase shift of $\pi/3$ ($60^\circ$).
+%
+%
+
+
+\subsubsection{Proof of Convergence}
+%
+%
+
+To prove that replacing the standard phase shifts to $\pi/3$ will not be periodic but convergent, we must analyze failure probability amplitude and prove that it is 
+strictly decreasing. 
+Let the initial uniform superposition state be defined as $\ket{s} = \sin\gamma\ket{x^*} + \cos\gamma\ket{s'}$, 
+where $\ket{s'}$ is the uniform superposition of all states different than a target one and $\gamma$ is the initial angle.
+%
+%
+
+\bigskip
+As said before in this variant we will use phase shift of $\omega = e^{i\pi/3}$. It follows that the modified oracle $U_f(\pi/3)$ and diffuser $U_s(\pi/3)$ operators 
+can be denoted as:
+\bigskip
+\begin{equation}
+    U_f = I - (1 - \omega)\ket{x^*}\bra{x^*}
+\end{equation}
+\bigskip
+\begin{equation}
+    U_s = I - (1 - \omega)\ket{s}\bra{s}
+\end{equation}
+%
+%
+\bigskip
+
+Applying the oracle to the initial state yields $U_f \ket{s} = \omega\sin\gamma\ket{x^*} + \cos\gamma\ket{s'}$. 
+Also applying one full new iteration gives us the following state:
+\bigskip
+\begin{equation}
+    \mathcal{G}_{\pi/3} \ket{s} = U_s U_f \ket{s} = (I - (1 - \omega)\ket{s}\bra{s}) (U_f \ket{s}) = U_f \ket{s} - (1 - \omega)\ket{s} \bra{s} U_f \ket{s}
+\end{equation}
+%
+%
+\bigskip
+
+Let's observe the amplitude of the state different than the target one. 
+This amplitude will represent the error of our algorithm and can be denoted as $\bra{s'} U_s U_f \ket{s}$:
+\bigskip
+\begin{equation}
+    \bra{s'} U_s U_f \ket{s} = \bra{s'} U_f \ket{s} - (1 - \omega)\bra{s'} \ket{s} \bra{s} U_f \ket{s}
+\end{equation}
+%
+%
+\bigskip
+
+Using a few substitutions form the definition of $\ket{s}$ and $U_f \ket{s}$ we can evaluate a few terms: 
+\bigskip
+\begin{equation}
+    \bra{s'} \ket{s} = \sin \gamma \bra{s'}\ket{x^*} + \cos \gamma \bra{s'} \ket{s'} = \sin \gamma \cdot 0 +  \cos \gamma \cdot 1 = \cos \gamma
+\end{equation}
+\bigskip
+\begin{equation}
+    \bra{s'} U_f \ket{s} = \omega \sin \gamma \bra{s'} \ket{x^*} + \cos \gamma \bra{s'} \ket{s'} = \omega \sin \gamma \cdot 0 +  \cos \gamma \cdot 1 = \cos \gamma
+\end{equation}
+\bigskip
+\begin{equation}
+    \bra{s} U_f \ket{s} = (\sin\gamma\bra{x^*} + \cos\gamma\bra{s'})(\omega\sin\gamma\ket{x^*} + \cos\gamma\ket{s'}) = \omega\sin^2\gamma + \cos^2\gamma
+\end{equation}
+\bigskip
+
+Using all that we obtain that our total error can be represented as:
+\bigskip
+\begin{equation}
+    \bra{s'} U_s U_f \ket{s} = \cos\gamma - (1 - \omega)\cos\gamma (\omega\sin^2\gamma + \cos^2\gamma)
+\end{equation}
+%
+%
+\bigskip
+
+Factoring out $\cos\gamma$ simplifies the expression to:
+\bigskip
+\begin{equation}
+    \cos\gamma [ 1 - (\omega - \omega^2)\sin^2\gamma - (1 - \omega)\cos^2\gamma ]
+\end{equation}
+%
+%
+\bigskip
+
+We know that $\omega = e^{i\pi/3}$ is a root of the equation $\omega^2 - \omega + 1 = 0$, 
+which implies that $\omega - \omega^2 = 1$. Substituting this into the above equation gives us:
+\bigskip
+\begin{equation}
+    \cos\gamma [ 1 - \sin^2\gamma - (1 - \omega)\cos^2\gamma ] = \cos\gamma [ \cos^2\gamma - (1 - \omega)\cos^2\gamma ] = \omega \cos^3\gamma
+\end{equation}
+\bigskip
+%
+%
+
+The value of amplitude for non target elements after one iteration equals to $\cos^3\gamma$. 
+As we know that the initial angle $\gamma > 0$ (as the at least one target element exists), we know that $\cos\gamma < 1$.
+%
+%
+
+\bigskip
+After $k$ iterations, the error amplitude can be bounded by $\cos^{2k+1}\gamma$, which can clearly be seen approaching $0$ 
+as $k \to \infty$. That means that the probability of measuring the correct state approaches $1$ and the overshooting effect would not have place there.
+%
+%

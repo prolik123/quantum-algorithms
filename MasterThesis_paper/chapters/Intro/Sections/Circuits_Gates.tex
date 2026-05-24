@@ -1,9 +1,10 @@
 \section{Quantum Logic Gates and Circuits}
+
 Just as classical algorithms on its basis are constructed with logic gates like AND, OR, NOT and so on, 
-quantum algorithms are built using \textit{quantum circuit model}.
+quantum algorithms are formulated using \textit{quantum circuit model}.
 %
 %
-In quantum computations we apply a sequence of operations, known as quantum logic gates, to a set of initialized qubits.
+In quantum computations, we apply a sequence of operations, known as quantum logic gates, to a set of initialized qubits.
 %
 %
 The computation then finishes with a measurement to extract the final state and gives us the desired result \cite{deutsch1989quantum}.
@@ -16,40 +17,43 @@ because of that, each quantum gate must be an invertible operation.
 The only exception to that rule is the measurement operation, which irreversibly collapses the state and provides our result.
 %
 %
-Additionally, because these gates manipulate probability amplitudes, they must preserve the fundamental rule that all probabilities sum exactly to 100\%.
+Additionally, because these gates manipulate probability amplitudes, they must preserve the fundamental rule that all probabilities sum exactly to $1$.
 To satisfy these twin requirements of reversibility and probability conservation, all quantum gates are mathematically represented as \textit{unitary matrices} \cite{nielsen2010quantum}.
 %
 %
 \subsection{Single-Qubit Gates}
-Gates for a single qubit operate on the state space $\mathbb{C}^2$, and can be represented as $2 \times 2$ unitary matrices.
+Gates for a single qubit operate on the state space $\mathbb{C}^2$ and can be represented as $2 \times 2$ unitary matrices.
 %
 %
-The most known and useful of gates for a single quibit are three Pauli matrices.
+The most known and useful gates for a single qubit are three Pauli matrices.
 They correspond to $180^{\circ}$ degree ($\pi$ radian) rotations around each of axes ($x$, $y$, and $z$) of the Bloch sphere:
 %
 %
+\bigskip
 \begin{align}
     X &= \begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix} \\
     Y &= \begin{pmatrix} 0 & -i \\ i & 0 \end{pmatrix} \\
     Z &= \begin{pmatrix} 1 & 0 \\ 0 & -1 \end{pmatrix}
 \end{align}
+\bigskip
 %
 %
+
 The $X$ gate is the equivalent of the NOT gate in quantum computing. 
-It flips the sate of the quibit which maps $\ket{0} \to \ket{1}$ and $\ket{1} \to \ket{0}$.
+It flips the state of the qubit, which maps $\ket{0} \to \ket{1}$ and $\ket{1} \to \ket{0}$.
 %
 %
-The $Z$ gate on the other hand is like a phase flip.
+The $Z$ gate, on the other hand, is like a phase flip.
 It leaves the $\ket{0}$ state unchanged, but flips the sign of $\ket{1}$, mapping it to $-\ket{1}$.
 %
 %
-Gate $Y$ works on a quibit as gate $X$ fliping the state of the quibit but also applyes the complex phase shift to it mapping 
+Gate $Y$ works on a qubit as gate $X$ flipping the state of the qubit, but also applies the complex phase shift to it, mapping 
 $\ket{0} \to i\ket{1}$ and $\ket{1} \to -i\ket{0}$.
 %
 %
-Probably the most common operation amongs the operations on a single qubit is the Hadamard gate, denoted $H$.
-It is a basic gate for generating quantum superposition from the input state and typically occurs right on the start of the circuit.
-It creates a equal probability distribution between $\ket{0}$ and $\ket{1}$ state and can be denoted as:
+Probably the most common operation among the operations on a single qubit is the Hadamard gate, denoted $H$.
+It is a basic gate for generating quantum superposition from the input state and typically occurs right at the start of the circuit.
+It creates an equal probability distribution between the $\ket{0}$ and $\ket{1}$ states and can be denoted as:
 %
 %
 \bigskip
@@ -59,6 +63,7 @@ It creates a equal probability distribution between $\ket{0}$ and $\ket{1}$ stat
 \bigskip
 %
 %
+
 Applying $H$ to $\ket{0}$ yields the positive superposition state $\ket{+} = \frac{1}{\sqrt{2}}(\ket{0} + \ket{1})$ and 
 applying it to $\ket{1}$ yields the negative superposition state $\ket{-} = \frac{1}{\sqrt{2}}(\ket{0} - \ket{1})$ \cite{mermin2007quantum}.
 %
@@ -76,12 +81,12 @@ This gate can be denoted as:
 \bigskip
 %
 %
-\subsection{Two Qubit Gates: CNOT, SWAP, and Controlled-Phase}
-While gates that operates on single qubit can modyfy it state spaces (probabilities and phase), 
+\subsection{Two-Qubit Gates: CNOT, SWAP, and Controlled-Phase}
+While gates that operate on a single qubit can modify its state spaces (probabilities and phase),
 we must now be able to apply gates operating on multiple qubits to be able to perform conditional logic or generate entanglement.
 %
 %
-The basic operation on two qubits is the Controlled-NOT (CNOT) gate.
+The basic operations on two qubits include the Controlled-NOT (CNOT) gate.
 %
 %
 
@@ -98,15 +103,15 @@ where the first qubit acts as the control, the matrix representation of CNOT loo
 \bigskip
 \begin{equation}
     \text{CNOT} = \begin{pmatrix} 
-    1 & 0 & 0 & 0 \\ 
-    0 & 1 & 0 & 0 \\ 
-    0 & 0 & 0 & 1 \\ 
-    0 & 0 & 1 & 0 
+        1 & 0 & 0 & 0 \\ 
+        0 & 1 & 0 & 0 \\ 
+        0 & 0 & 0 & 1 \\ 
+        0 & 0 & 1 & 0 
     \end{pmatrix}
 \end{equation}
 \bigskip
 
-The CNOT gate is really useful and will serves as the basic mechanism for entangling previously independent qubits.
+The CNOT gate is really useful and will serve as the basic mechanism for entangling previously independent qubits.
 For example, if we start with the state $\ket{00}$, 
 then we apply a Hadamard gate to the first qubit to create a superposition state with equal probabilities, 
 and then apply a CNOT gate, 
@@ -114,26 +119,26 @@ we generate the entangled Bell state $\ket{\Phi^+} = \frac{1}{\sqrt{2}}(\ket{00}
 
 %
 %
-Next really practical and usefull operation on two quibits is the SWAP gate. It exchanges the quantum states of two distinct qubits.
+The next really practical and useful operation on two qubits is the SWAP gate. It exchanges the quantum states of two distinct qubits.
 %
 %
 
-This gate is usefull for routing information across physical hardware topologies, 
+This gate is useful for routing information across physical hardware topologies, 
 as not all qubits are directly connected to each other. 
-Typically only the nearest ones are only connected so we have to change theirs positions.
-It also will act as the final bit reversal step of the Quantum Fourier Transform (QFT) used in Shor's algorithm:
+Typically, only the nearest ones are connected, so we have to change their positions.
+It will also act as the final bit reversal step of the Quantum Fourier Transform (QFT) used in Shor's algorithm:
 \bigskip
 \begin{equation}
     \text{SWAP} = \begin{pmatrix} 
-    1 & 0 & 0 & 0 \\ 
-    0 & 0 & 1 & 0 \\ 
-    0 & 1 & 0 & 0 \\ 
-    0 & 0 & 0 & 1 
+        1 & 0 & 0 & 0 \\ 
+        0 & 0 & 1 & 0 \\ 
+        0 & 1 & 0 & 0 \\ 
+        0 & 0 & 0 & 1 
     \end{pmatrix}
 \end{equation}
 \bigskip
 
-While the CNOT conditionally a flip a bit or leaves it unchanged, 
+While the CNOT conditionally flips a bit or leaves it unchanged, 
 the Controlled-Phase gate, denoted as $CP(\theta)$ or $CR_z(\theta)$ applies a conditional phase shift.
 %
 %
@@ -144,22 +149,22 @@ both the control and target qubits are simultaneously in the $\ket{1}$ state:
 \bigskip
 \begin{equation}
     CP(\theta) = \begin{pmatrix} 
-    1 & 0 & 0 & 0 \\ 
-    0 & 1 & 0 & 0 \\ 
-    0 & 0 & 1 & 0 \\ 
-    0 & 0 & 0 & e^{i\theta} 
+        1 & 0 & 0 & 0 \\ 
+        0 & 1 & 0 & 0 \\ 
+        0 & 0 & 1 & 0 \\ 
+        0 & 0 & 0 & e^{i\theta} 
     \end{pmatrix}
 \end{equation}
 \bigskip
 
-This gate enables the precise extraction of periodic phases, which will necessary for tasks like integer factorization (Shor's algorithm).
+This gate enables the precise extraction of periodic phases, which will be necessary for tasks like integer factorization (Shor's algorithm).
 %
 %
 
 \subsection{Advanced and Multi-Controlled Gates}
 
 To create more complex logical structures, like the Search Oracles in Grover's algorithm or 
-the modular arithmetic in Shor's algorithm. We need gates that condition their behavior on several qubits at once.
+the modular arithmetic in Shor's algorithm, we need gates that condition their behavior on several qubits at once.
 
 %
 %
@@ -176,14 +181,14 @@ The CCNOT gate can be denoted as:
 \bigskip
 \begin{equation}
     \text{CCNOT} = \begin{pmatrix} 
-    1 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
-    0 & 1 & 0 & 0 & 0 & 0 & 0 & 0 \\
-    0 & 0 & 1 & 0 & 0 & 0 & 0 & 0 \\
-    0 & 0 & 0 & 1 & 0 & 0 & 0 & 0 \\
-    0 & 0 & 0 & 0 & 1 & 0 & 0 & 0 \\
-    0 & 0 & 0 & 0 & 0 & 1 & 0 & 0 \\
-    0 & 0 & 0 & 0 & 0 & 0 & 0 & 1 \\
-    0 & 0 & 0 & 0 & 0 & 0 & 1 & 0 
+        1 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+        0 & 1 & 0 & 0 & 0 & 0 & 0 & 0 \\
+        0 & 0 & 1 & 0 & 0 & 0 & 0 & 0 \\
+        0 & 0 & 0 & 1 & 0 & 0 & 0 & 0 \\
+        0 & 0 & 0 & 0 & 1 & 0 & 0 & 0 \\
+        0 & 0 & 0 & 0 & 0 & 1 & 0 & 0 \\
+        0 & 0 & 0 & 0 & 0 & 0 & 0 & 1 \\
+        0 & 0 & 0 & 0 & 0 & 0 & 1 & 0 
     \end{pmatrix}
 \end{equation}
 \bigskip
@@ -201,14 +206,14 @@ but only when all $n$ qubits in the same time are in the $\ket{1}$ state.
 
 %
 %
-In practice we may have not ready native $MCZ$ gate availbale to us, but we can easily synthesize one by taking an $MCX$ 
+In practice, we may not have a ready native $MCZ$ gate available to us, but we can easily synthesize one by taking an $MCX$ 
 gate and wrapping its target qubit in Hadamard gates.
 This trick smoothly shifts the bit flip operation into a phase flip operation: 
 $MCZ = (I \otimes \dots \otimes H) MCX (I \otimes \dots \otimes H)$ \cite{barenco1995elementary}.
 
 %
 %
-Many algorithms may also rely on the generalized Controlled-$U$ operation ($c-U$).
+Many algorithms may also rely on the generalized Controlled-$U$ operation ($c$-$U$).
 Imagine an arbitrary quantum operation $U$ designed to act on a large target set of $n$ qubits.
-The $c-U$ gate check if a single control qubit is equal to $\ket{1}$, and if so, 
+The $c$-$U$ gate check if a single control qubit is equal to $\ket{1}$, and if so, 
 it triggers the $U$ operation on the target qubits.

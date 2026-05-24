@@ -1,0 +1,628 @@
+\section{Shor's Algorithm}
+\label{sec:shors}
+%
+%
+
+In 1994, Peter Shor introduced an algorithm that can factor integers in polynomial time \cite{shor1994}. 
+Unlike Grover's algorithm, which offers a quadratic speedup, Shor's algorithm provides an exponential speedup for the integer factorization problem. 
+%
+%
+
+The idea of some commonly used cryptographic systems, such as RSA, relies on the assumption that we currently do not know how to factorize numbers in polynomial time 
+compared to the size of input \cite{rivest1978method}. Due to that, this algorithm is probably the most known algorithm in quantum computing.
+
+\subsection{The Factorization Problem}
+%
+%
+
+\begin{problem}
+    Given a composite number $N$. Find numbers $p,q \in \mathbb{N}$,  $p, q \notin \{1 , N\}$, such that $N = pq$.
+\end{problem}
+
+The current best known classical algorithm solving this problem is the General Number Field Sieve (GNFS) \cite{lenstra1993development}, 
+which achieves a time complexity of:
+\bigskip
+$$
+\bigO\left(\exp\left(\left(\left(\frac{64}{9}\right)^{1/3} + o(1)\right) (\ln N)^{1/3} (\ln \ln N)^{2/3}\right)\right).
+$$
+\bigskip
+
+The complexity scales subexponentially with the number of digits in $N$, 
+but it is still impractical amount of time to use against numbers in cryptographic (e.g., 2048 bits).
+%
+%
+
+Shor's algorithm transforms this problem into a problem of finding the period of a function. 
+We can show that finding the factors of $N$ is equivalent to finding the period of a specific modular arithmetic function. 
+While calculating the period on a classical computer still requires more than a polynomial amount of time, on a quantum computer it can be solved polynomially. 
+
+\subsection{The Period Finding Problem}
+%
+%
+
+Before getting deeper into the structure of the factorization algorithm, let's define the period finding problem. 
+%
+%
+
+A function $f(x): \mathbb{N} \rightarrow Y$ is a periodic function with period $r$ if $f(x+r) = f(x) \forall x \in \mathbb{N}$, 
+and $r$ is the smallest integer greater than $0$ for which this property holds. 
+
+\begin{problem}
+    Given a periodic function $f(x)$, find such $r$, that $r$ is a period of $f(x)$.
+\end{problem}
+%
+%
+
+In the context of factorization algorithm, the $f(x)$ function will be in form:
+\bigskip
+\begin{equation}
+    f(x) = a^x \pmod{N}
+\end{equation}
+\bigskip
+%
+%
+
+Knowing that $f(0) = a^0 \pmod{N} = 1$, we may also define that problem in our case as finding the smallest integer $r > 1$ such that $a^r \equiv 1 \pmod{N}$.
+%
+%
+
+\subsection{Algorithm Structure}
+%
+%
+
+Shor's algorithm is a hybrid algorithm. It consists of a classical part that prepares the problem,
+then orders a computation task to the quantum algorithm, and then properly handles the result of the quantum computation to solve the problem.
+The base idea can be summarized as follows:
+%
+%
+
+%Ogarnij ten clipping potem
+\newpage
+
+\begin{algorithm}[htbp]
+    \caption{Shor's Factoring Algorithm}\label{alg:shors}
+    \begin{algorithmic}[1]
+        \setlength{\itemsep}{0.5em}
+        \State \textbf{Input:} A composite integer $N$ to be factored.
+        \State \textbf{Output:} A non-trivial factor of $N$.
+        \State If $N$ is even, return $2, \frac{N}{2}$ as a factors.
+        \State If $N$ is any perfect power $N = a^k$, return $a, a^{k-1}$ as a factors.
+        \State Choose a random integer $a$ such that $1 < a < N$.
+        \State Compute $g = \gcd(a, N)$. If $g > 1$, then $g$ is a non trivial factor. Return $g, \frac{N}{g}$.
+        \State \textbf{(Quantum Subroutine)} Use the quantum algorithm to find the period $r$ of the function $f(x) = a^x \pmod{N}$.
+        \State If $r$ is odd, go back to step 2 and choose a different $a$.
+        \State If $a^{r/2} \equiv -1 \pmod{N}$, go back to step 2 and choose a different $a$.
+        \State Compute the factors $p = \gcd(a^{r/2} - 1 \bmod N, N)$ and $q = \gcd(a^{r/2} + 1 \bmod N, N)$. Return $p$ and $q$. 
+    \end{algorithmic}
+\end{algorithm}
+%
+%
+
+\subsection{Proof of correctness of classical part}
+
+\begin{lemma}
+    Let $N, a$ be integers greater than $1$, such that $\gcd(a, N) = 1$. 
+    The function $f(x) = a^x \pmod{N}, x \in \mathbb{N}$ is periodic function.
+\end{lemma}
+%
+%
+
+\begin{proof}
+As the set of inputs $x \in \mathbb{N}$ is infinite, but the set of output of $f(x) = a^x \pmod{N}$ is a finite set of remainders $\{0, 1, \dots, N-1\}$, 
+there must exist $x_1 > x_2 \ge 0$ such that $f(x_1) = f(x_2)$.
+
+%
+%
+
+That leads us to: 
+\bigskip
+\begin{equation}
+    a^{x_1} \equiv a^{x_2} \pmod{N}
+\end{equation}
+\bigskip
+
+Due to $\gcd(a, N) = 1$, the number $a$ has the modular inverse (this is guaranteed by Bézout's identity, 
+which states that for coprime $a$ and $N$, there exist integers $u$ and $v$ such that $a u + N v = 1$, which gives us $a u \equiv 1 \pmod{N}$). 
+Let's then multiply both sides by the modular inverse of $a^{x_2}$:
+\bigskip
+\begin{equation}
+    a^{x_1 - x_2} \equiv 1 \pmod{N}
+\end{equation}
+\bigskip
+%
+%
+
+
+Let $r = x_1 - x_2$. Since $x_1 > x_2$, we know $r > 0$. For any integer $x \ge 0$, we can evaluate $f(x + r)$:
+\bigskip
+\begin{equation}
+    f(x + r) \equiv a^{x+r} \equiv a^x \cdot a^r \equiv a^x \cdot 1 \equiv f(x) \pmod{N}
+\end{equation}
+\bigskip
+This means that the function has a period. 
+%
+%
+\end{proof}
+
+
+\begin{theorem}
+    Let $N$ be a composite number and $a$ an integer that follows the conditions $1 < a < N$ and $\gcd(a, N) = 1$. 
+    Let $r$ be the period of the function $f(x) = a^x \pmod{N}$. If $r$ is even and $a^{r/2} \not\equiv -1 \pmod{N}$, 
+    then at least one of $\gcd(a^{r/2} - 1, N)$ or $\gcd(a^{r/2} + 1, N)$ is a non trivial factor of $N$.
+\end{theorem}
+%
+%
+\begin{proof}
+
+By definition of the period $r$, it is the smallest integer greater than $0$, such that $a^r \equiv 1 \pmod{N}$.
+%
+%
+
+Because we suppose that $r$ is an even number (algorithm also will skip and retry with the $r$ is odd), 
+we can define an integer $x = a^{r/2} \pmod{N}$, which gives us the following equation:
+\bigskip
+\begin{equation}
+    x^2 \equiv 1 \pmod{N} \implies x^2 - 1 \equiv 0 \pmod{N}
+\end{equation}
+\bigskip
+
+This expression can be now rewritten using difference of squares formula: $(x - 1)(x + 1) \equiv 0 \pmod{N}$, which 
+implies that $N$ divides the product $(x - 1)(x + 1)$, meaning $(a^{r/2} - 1)(a^{r/2} + 1) = kN$, for some integer $k$.
+%
+%
+
+What's now left to be proven is to show that $N$ does not divide either of the terms $(x - 1)$ or $(x + 1)$ 
+(as it would leave us with only a trival factors).
+%
+%
+
+Let's first consider the term $(x - 1)$. 
+If $N$ divides $(x - 1)$, then $x \equiv 1 \pmod{N}$. 
+That means $a^{r/2} \equiv 1 \pmod{N}$. 
+But, this contradicts the definition of periodic nature of $r$ as it is the \textbf{smallest} positive integer greater than $0$, 
+for which $a^r \equiv 1 \pmod{N}$. So, $N$ does not divide $(x - 1)$.
+%
+%
+
+Now let's consider the term $(x + 1)$. 
+The theorem explicitly states the condition $a^{r/2} \not\equiv -1 \pmod{N}$. 
+So, $x \not\equiv -1 \pmod{N}$, implies that $N$ cannot divide $(x + 1)$.
+%
+%
+
+Since $N$ divides the product $(x - 1)(x + 1)$, but divides neither of terms individually, 
+there must be non trivial factors of $N$ distributed between $(x - 1)$ and $(x + 1)$.
+That means calculating $\gcd(a^{r/2} - 1, N)$ and $\gcd(a^{r/2} + 1, N)$ (using the Euclidean algorithm)
+guarantees to produce non trivial factors of $N$ \cite{nielsen2010quantum}.
+%
+%
+
+\end{proof}
+%
+%
+
+\subsection{Probability of success for classical part}
+
+Before trying to factorize $N$ using the method with a period, we first rule out two edge cases, 
+as they could cause the order finding procedure to fail (or be executed too many times in probability):
+\begin{enumerate}
+    \item If $N$ is even, we just factor out $2$ and stop the algorithm.
+    \item If $N = p^k$ is a perfect power (for some integer $k \ge 2$), 
+    the condition $a^{r/2} \not\equiv -1 \pmod{N}$ will have high probability of failing to be met. 
+    We can then just check and factor perfect powers in polynomial time by verifying if $N^{1/k}$ 
+    is an integer for $k \le \log_2(N)$.
+\end{enumerate}
+%
+%
+
+That's let us assue that $N$ is an odd composite number that is not a prime power.  
+We begin by randomly choosing an integer $a$ in the range $1 < a < N$, then calculate $\gcd(a, N)$. 
+If $\gcd(a, N) > 1$, we have made a so called \textit{lucky guess} and found a non-trivial factor right away, 
+so we can stop the algorithm in that moment and return $\gcd(a, N)$ and $\frac{N}{\gcd(a, N)}$ as a result. 
+%
+%
+
+Otherwise, we know that $\gcd(a, N) = 1$, and we proceed to finding the period $r$. 
+The efficiency of Shor's algorithm relies on the fact that a randomly chosen $a$ will have a high probability of producing a period, 
+that satisfies both conditions required in the previous theorem.
+
+\begin{theorem}[Probability of a Good Period \cite{shor1997polynomial, nielsen2010quantum}]
+    Let $N$ be an odd composite number that is not a prime power. 
+    Let's denote number of distinct prime numbers in factorization of $N$ as $k$.
+    Let $a$ be chosen randomly with uniform distribution from range [2, $N - 1$], such that $\gcd(a, N) = 1$. 
+    Let $r$ be the period of $f(x) = a^x \pmod{N}$. 
+
+    The probability $P$ that $r$ is even and $a^{r/2} \not\equiv -1 \pmod{N}$ is bounded by:
+    \bigskip
+    \begin{equation}
+        P \ge 1 - \frac{1}{2^{k-1}}
+    \end{equation}
+    \bigskip
+\end{theorem}
+%
+%
+
+Because before trying to find the period we already checked if $N$ is not the perfect powers, 
+we know that $N$ have at least two distinct prime factors, meaning $k \ge 2$. 
+That gives us the lower bound for $P$:
+\bigskip
+\begin{equation}
+    P \ge 1 - \frac{1}{2^{2-1}} = 1 - \frac{1}{2} = \frac{1}{2}
+\end{equation}
+\bigskip
+%
+%
+
+This theorem can be proven using Chinese Remainder Theorem (CRT). 
+We will skip the proof as the statement of the theorem is sufficient to understand how the algorithm works 
+and why it would get the result efficiently.
+%
+%
+
+\subsection{Finding the period (Quantum Part)}
+%
+%
+
+The idea of finding the period of the function $f(x) = a^x \pmod{N}$ is mainly reliant on the Quantum Phase Estimation (QPE) algorithm \cite{kitaev1995quantum}. 
+The goal is achieved by estimating the phase of the eigenvalues of a unitary operator.
+%
+%
+
+Let's define a unitary operator $U_a$ and prove a few useful facts about it.
+$U_a$ operates on $n$ qubits, where $2^n \ge N$. 
+The operator multiplies the state by $a$ modulo $N$:
+\bigskip
+\begin{equation}
+    U_a \ket{y} = \ket{ay \pmod{N}}
+\end{equation}
+\bigskip
+%
+%
+
+If we will apply operator $U_a$ in sequence starting from the state $\ket{1}$, it will shift the state through a sequence: 
+$\ket{1} \rightarrow \ket{a} \rightarrow \ket{a^2} \dots \rightarrow \ket{a^{r}} = \ket{1} \pmod{N}$. 
+%
+%
+
+As we know from the definition of $r$ (we already know that $r$ has to exist for our function) $(U_a)^r = I$, which implies that, 
+any eigenvalue $\lambda$ of the operator $U_a$ must satisfy the condition $\lambda^r = 1$. 
+The only solutions to this equation are the $r$-th roots of unity, which is:
+\bigskip
+\begin{equation}
+    \lambda_s = e^{2\pi i \frac{s}{r}}, \quad 0 \leq s \leq r - 1
+\end{equation}
+\bigskip
+%
+%
+
+
+Knowing that we can now prove that eigenvectors of $U_s$, $\ket{u_s}$ for $0 \leq s \leq r - 1$, are defined as \cite{nielsen2010quantum}:
+\bigskip
+\begin{equation}
+    \ket{u_s} = \frac{1}{\sqrt{r}} \sum_{k=0}^{r-1} e^{-\frac{2\pi i sk}{r}} \ket{a^k \pmod{N}}
+\end{equation}
+\bigskip
+%
+%
+
+Let's apply now $U_a$ to one of these eigenvectors:
+\bigskip
+\begin{align}
+    U_a \ket{u_s} &= \frac{1}{\sqrt{r}} \sum_{k=0}^{r-1} e^{-\frac{2\pi i sk}{r}} U_a \ket{a^k \pmod{N}} \nonumber \\
+                  &= \frac{1}{\sqrt{r}} \sum_{k=0}^{r-1} e^{-\frac{2\pi i sk}{r}} \ket{a^{k+1} \pmod{N}} \nonumber \\
+                  &= \frac{1}{\sqrt{r}} \sum_{j=1}^{r} e^{-\frac{2\pi i s(j-1)}{r}} \ket{a^j \pmod{N}} \nonumber \\
+                  &= e^{2\pi i \frac{s}{r}} \left( \frac{1}{\sqrt{r}} \sum_{j=1}^{r} e^{-\frac{2\pi i sj}{r}} \ket{a^j \pmod{N}} \right)
+\end{align}
+\bigskip
+%
+%
+
+We know that $a^r \equiv 1 \equiv a^0 \pmod{N}$, due to that summing from $j=1$ to $r$ covers the same states and phases it would be if we sum from $k=0$ to $r-1$. 
+The term inside the parentheses is exactly the definition of $\ket{u_s}$, which gives us:
+\bigskip
+\begin{equation}
+    U_a \ket{u_s} = e^{2\pi i \frac{s}{r}} \ket{u_s}
+\end{equation}
+\bigskip
+
+That means that $\ket{u_s}$ fullfills the definition of the eigenvector $U_a \ket{u_s} = \lambda_s \ket{u_s}$, for the eigenvalue $\lambda_s = e^{2\pi i \frac{s}{r}}$.
+%
+%
+
+Now, what's left to be proven from useful fact in the algorithm, is the fact that $\ket{1}$ is a uniform superposition of all $r$ eigenvectors.
+
+
+Let's sum all eigenvectors first:
+\bigskip
+\begin{equation}
+    \sum_{s=0}^{r-1} \ket{u_s} = \sum_{s=0}^{r-1} \left( \frac{1}{\sqrt{r}} \sum_{k=0}^{r-1} e^{-\frac{2\pi i sk}{r}} \ket{a^k \pmod{N}} \right)
+\end{equation}
+\bigskip
+%
+%
+
+We can now change the order of summation and isolate the phase terms:
+\bigskip
+\begin{equation}
+    \sum_{s=0}^{r-1} \ket{u_s} = \frac{1}{\sqrt{r}} \sum_{k=0}^{r-1} \ket{a^k \pmod{N}} \left( \sum_{s=0}^{r-1} e^{-\frac{2\pi i sk}{r}} \right)
+\end{equation}
+\bigskip
+%
+%
+
+Let's note that, when $k > 0$, the inner sum is equal to $0$ (the roots of unity will cancel themselves), so the equation can be simplfied into considering only $k=0$:
+\bigskip
+\begin{equation}
+    \sum_{s=0}^{r-1} \ket{u_s} = \frac{1}{\sqrt{r}} \ket{a^0 \pmod{N}} (r) = \sqrt{r} \ket{1}
+\end{equation}
+\bigskip
+%
+%
+
+Which gives us exactly the fact that $\ket{1}$ is a uniform superposition of all eigenvectors:
+\bigskip 
+\begin{equation}
+    \ket{1} = \frac{1}{\sqrt{r}} \sum_{s=0}^{r-1} \ket{u_s}
+\end{equation}
+\bigskip
+%
+%
+
+Let's get into the details of the algorithm itself and define two separate registers:
+
+\begin{enumerate}
+    \item \textbf{Counting Register:} A register of $t$ qubits, that will be initializated to $\ket{0}^{\otimes t}$. 
+    This register will hold the measured phase and the size of it will determine how accurate the approximation will the circuit produce. 
+    To ensure the classical post calculations will be exact, we must choose $t$ such that $2^t \ge N^2$, so for sufficient result $t \approx 2L$ is used.
+    \item \textbf{Target Register:} A register of $n$ qubits, initialized to state $\ket{1}$ (which also can be noted as $ \ket{00\dots01} $). 
+\end{enumerate}
+%
+%
+
+The execution of the quantum circuit may be described as follows:
+
+\subsubsection{Step 1: Initialization and Superposition} 
+The initial state of the algorithm will be $\ket{\psi_0} = \ket{0}^{\otimes t} \ket{1}$. 
+We will apply a Hadamard gate to each qubit in the counting register to create a uniform superposition of it:
+\bigskip
+\begin{equation}
+    \ket{\psi_1} = \frac{1}{\sqrt{2^t}} \sum_{x=0}^{2^t-1} \ket{x} \otimes \ket{1}
+\end{equation}
+\bigskip
+%
+%
+
+\subsubsection{Step 2: Controlled Modular Exponentiation and Phase Kickback} 
+The counting register will be used as a control to apply the operator $U_a$ $x$ times ($U^x_a$) to the target register (counting register will dictate the exponent).
+Applying this operation to our inital state will now looks in the following way:
+\bigskip
+\begin{equation}
+    \ket{\psi_2} = \frac{1}{\sqrt{2^t}} \sum_{x=0}^{2^t-1} \ket{x} \otimes U_a^x \ket{1}
+\end{equation}
+\bigskip
+%
+%
+
+We know now from the earlier proofs that $\ket{1}$ is a uniform superposition of all the eigenvectors $\ket{u_s}$:
+\bigskip
+\begin{equation}
+    \ket{1} = \frac{1}{\sqrt{r}} \sum_{s=0}^{r-1} \ket{u_s}
+\end{equation}
+\bigskip
+%
+%
+
+By substituting this into $\ket{\psi_2}$, we can observe the effect known as a \textit{phase kickback}. 
+Due to the fact that $U_a$ is a linear operator, applying it $x$ times to an eigenvector $\ket{u_s}$ will pull out $\lambda^x_s$ from the state:
+\bigskip
+\begin{equation}
+    U_a^x \ket{u_s} = \lambda^x_s \ket{u_s} = \left(e^{2\pi i \frac{s}{r}}\right)^x \ket{u_s} = e^{2\pi i \frac{sx}{r}} \ket{u_s}
+\end{equation}
+\bigskip
+%
+%
+
+Let's now substitute $\ket{1}$ into state $\ket{\psi_2}$ and rearrange the order of summation to group the terms by the eigenvectors:
+\bigskip
+\begin{align}
+    \ket{\psi_2} &= \frac{1}{\sqrt{2^t}} \sum_{x=0}^{2^t-1} \ket{x} \otimes U_a^x \left( \frac{1}{\sqrt{r}} \sum_{s=0}^{r-1} \ket{u_s} \right) \nonumber \\
+                 &= \frac{1}{\sqrt{r} \sqrt{2^t}} \sum_{x=0}^{2^t-1} \sum_{s=0}^{r-1} \ket{x} \otimes \left( U_a^x \ket{u_s} \right) \nonumber \\
+                 &= \frac{1}{\sqrt{r} \sqrt{2^t}} \sum_{x=0}^{2^t-1} \sum_{s=0}^{r-1} e^{2\pi i \frac{sx}{r}} \ket{x} \otimes \ket{u_s} \nonumber \\
+                 &= \frac{1}{\sqrt{r}} \sum_{s=0}^{r-1} \left( \frac{1}{\sqrt{2^t}} \sum_{x=0}^{2^t-1} e^{2\pi i \frac{sx}{r}} \ket{x} \right) \otimes \ket{u_s}
+\end{align}
+\bigskip
+%
+%
+
+The target register remains without any change, but the phase eigenvalue has been "kicked back" and entangled with the state $\ket{x}$ 
+in the counting register (which is exactly the definition of the \textit{phase kickback} effect). 
+%
+%
+
+\subsubsection{Step 3: Inverse Quantum Fourier Transform} 
+All the information about the period is now stored in the counting register, 
+which hold a superposition of states $\ket{x}$ weighted by a phase proportional to $\frac{s}{r}$:
+\bigskip
+\begin{equation}
+    \ket{\text{counting}} = \frac{1}{\sqrt{2^t}} \sum_{x=0}^{2^t-1} e^{2\pi i \frac{s}{r} x} \ket{x}
+\end{equation}
+\bigskip
+%
+%
+
+We cannot simply measure the phase of a state to extract the fraction $\frac{s}{r}$.
+For that, we will have to use the \textit{inverse} Quantum Fourier Transform ($QFT^\dagger$).
+The QFT maps an integer state into a state where that integer is encoded in the phases. 
+On the other hand, applying the $QFT^\dagger$ will do the exact opposite, it will map the phase back into an integer state $\ket{c}$.
+%
+%
+
+However, $r$ is usually not a power of two, so $\frac{s}{r}$ cannot be represented on a quantum register with $t$ qubits (having $2^t$ possible states). 
+So the $QFT^\dagger$ algorithm finds with high probability an integer $c$ that makes the fraction $\frac{c}{2^t}$ as close to $\frac{s}{r}$ as possible. 
+%
+%
+
+The state after such operation will be:
+\bigskip
+\begin{equation}
+    \ket{\psi_3} = \frac{1}{\sqrt{r}} \sum_{s=0}^{r-1} \ket{\widetilde{s/r}} \otimes \ket{u_s}
+\end{equation}
+\bigskip
+where $\ket{\widetilde{s/r}}$ is the state that is rounded to nearest integer $c = \lfloor 2^t \frac{s}{r} \rceil$.
+%
+%
+
+\subsubsection{Step 4: Measurement} 
+After measurement we will get our integer $c$, which will satisfy this condition with high probability:
+\bigskip
+\begin{equation}
+    \left| \frac{c}{2^t} - \frac{s}{r} \right| \leq \frac{1}{2^{t+1}}
+\end{equation}
+\bigskip
+
+\subsection{Classical Post-Processing and Continued Fractions}
+%
+%
+
+After the measurement, we have the fraction $\frac{c}{2^t}$, which is an approximation of $\frac{s}{r}$.
+To find the period $r$, we use a theorem about continued fractions. 
+\begin{theorem}[Legendre's Theorem \cite{nielsen2010quantum}]
+Given a fraction $\frac{c}{2^t}$ that approximates an unknown fraction $\frac{s}{r}$ and the error of approximation is small enough:
+\bigskip
+\begin{equation}
+    \left| \frac{c}{2^t} - \frac{s}{r} \right| < \frac{1}{2r^2}
+\end{equation}
+\bigskip
+
+then the fraction $\frac{s}{r}$ is guaranteed to be one of the convergents of the continued fraction expansion of $\frac{c}{2^t}$.
+\end{theorem}
+%
+%
+
+Here comes why the $t$ was chosen such that $2^t \ge N^2$. 
+We know the $r < N$, so due to it we have $r^2 < N^2 \le 2^t$. 
+Combining this with the error bound from the measurement ($\left| \frac{c}{2^t} - \frac{s}{r} \right| \leq \frac{1}{2^{t+1}}$), we get:
+\bigskip
+\begin{equation}
+    \left| \frac{c}{2^t} - \frac{s}{r} \right| \leq \frac{1}{2^{t+1}} < \frac{1}{2^t} \leq \frac{1}{2N^2} < \frac{1}{2r^2}
+\end{equation}
+\bigskip
+%
+%
+
+Due to that, the assumption of the continued fractions theorem is met, so we may run the Continued Fractions Algorithm on our measured value $\frac{c}{2^t}$, getting the value $r'$. 
+If $a^{r'} \equiv 1 \pmod{N}$, we have successfully found the period $r$, in other case we should retry it again with a different $a$.
+
+\subsection{Complexity Analysis}
+%
+%
+
+We can analyze the complexity by considering the classical and quantum parts separately.
+Let the integer to be factored be denoted as $N$, and its binary (the length of input of the algorithm) be defined as $L \approx \log_2(N)$. 
+
+\subsubsection{Classical Pre-Processing}
+
+The first step is to cover the trivial cases. A parity check to determine if $N$ is even requires only $\bigO(1)$ time (a simple bit check). 
+Then, we check if $N$ is a perfect power of an integer, meaning $N = a^b$ for $a, b > 1$. 
+
+This problem can be solved using the Bernstein algorithm, 
+which completes the check in $\bigO(L \log^2 L \log \log L)$ time \cite{bernstein1998detecting}. 
+
+We can also use a much simpler algorithm, which is Newton's method, to compute the integer root $a = \lfloor N^{1/b} \rfloor$ for each possible $b$, 
+and then verify if $a^b = N$. 
+Because $a \ge 2$, the exponent $b$ is bounded by $L$. This means we will have to run the method $\bigO(L)$ times. 
+Verification of a selected $b$ will require $\bigO(\log b)$ multiplications, which across all $b$ yields a total of $\bigO(L \log L)$ multiplications. 
+Finding the correct root for a given $a$ will require $\bigO(\log L)$ Newton iterations, each consisting of $\bigO(1)$ multiplications and divisions. 
+In total, using Newton's method, we can perform this check using $\bigO(L \log L)$ multiplications and divisions, 
+which gives us $\bigO(L^2 \log^2 L)$ operations when utilizing fast multiplication and division algorithms.
+
+Depending on the problem definition, we may need to check if the number is prime (typically, we suppose that the input is already a composite number, 
+so we may skip this step).
+For the primality check, we can use the AKS Algorithm, which solves the problem deterministically in $\bigO(L^6)$ time \cite{agrawal2004primes}, 
+or use the Miller-Rabin algorithm, which requires $\bigO(k L^3)$ time \cite{rabin1980probabilistic} 
+and returns the correct result with a probability depending on the parameter $k$.
+
+After all edge cases are checked, we proceed with the core of Shor's algorithm. As a first step, we randomly choose an integer $a$ such that $1 < a < N$.
+Before proceeding with the quantum part, we check if $\gcd(a, N) = 1$. To compute the GCD, we may use the binary Euclidean algorithm, which
+returns the proper result using only $\bigO(L^2)$ operations. If $\gcd(a, N) > 1$, we have found a factor and the algorithm terminates. 
+Otherwise, we proceed to the quantum computations.
+
+\subsubsection{Quantum Period-Finding Routine}
+
+At this step, we already have a coprime $a$ and we are proceeding to find the period $r$ of the function $f(x) = a^x \bmod N$. 
+In terms of space complexity, our quantum circuit utilizes two distinct qubits registers. 
+The counting register in the most common case consists of $t \approx 2L$ qubits to achieve sufficient precision for QPE. 
+The target register requires $n = L$ qubits to encode the modulo arithmetic states, which in total require us to use $\bigO(L)$ qubits in total.
+
+We initialize the counting register to the state $\ket{\psi_0} = \ket{0}^{\otimes t} \ket{1}$. 
+Next, we apply Hadamard gates to the counting register, proceeding to the state that is in the superposition of all states. 
+Given that there are $t = 2L$ qubits in this register, this step requires $\bigO(L)$ basic gates and yields the following state:
+\bigskip
+\begin{equation}
+    \ket{\psi_1} = \frac{1}{\sqrt{2^t}} \sum_{x=0}^{2^t-1} \ket{x} \ket{1}
+\end{equation}
+\bigskip
+
+In the quantum part the most time consuming component of the algorithm is the controlled modular exponentiation. 
+The circuit must apply a unitary operator $U_a$ that computes $\ket{x}\ket{y} \to \ket{x}\ket{y \cdot a^x \bmod N}$. 
+The operation can decomposed into a sequence of controlled modular multiplications by $a^{2^j} \bmod N$. 
+Creating a circuit that performs a single modular multiplication requires $\bigO(L^2)$ elementary quantum gates 
+(it can be improved using fast multiplication algorithms). 
+Since this multiplication will be conditionally applied to each of the $2L$ qubits in the counting register, 
+the total number of gates scales to $\bigO(L^3)$ \cite{nielsen2010quantum}. After this operation, the state becomes:
+\bigskip
+\begin{equation}
+    \ket{\psi_2} = \frac{1}{\sqrt{2^t}} \sum_{x=0}^{2^t-1} \ket{x} \ket{a^x \bmod N}
+\end{equation}
+\bigskip
+
+After that, counting register contains the phase information encoded in the frequency. 
+To extract this we use Inverse Quantum Fourier Transform (IQFT).
+The standard implementation of the QFT, as well as its inverse, on a register of $t$ qubits requires a sequence of Hadamard gates and controlled phase rotations. 
+For a register of size $2L$ it gives us $\bigO(L^2)$ gates in total. 
+Then measuring the counting register yields a bitstring representing an integer $c$, which corresponds to a phase estimation of the period. 
+
+\subsubsection{Classical Post-Processing}
+
+After the measurement, we obtain an integer $c$, giving us the fraction $\frac{c}{2^t}$, which approximates $\frac{s}{r}$. 
+To extract the period $r$, we apply the Continued Fractions Algorithm to the known value $\frac{c}{2^t}$. 
+This algorithm extracts the denominator $r$ and achieves it in $\bigO(L^3)$ time (or $\bigO(L^2)$ time using fast Euclidean methods) \cite{nielsen2010quantum}. 
+
+Once a candidate period $r$ is obtained, we verify two additional conditions for factorization:
+\begin{enumerate}
+    \item $r$ is even ($\bigO(1)$ time).
+    \item $a^{r/2} \not\equiv -1 \pmod N$ ($\bigO(L)$ multiplications)
+\end{enumerate}
+
+
+\subsubsection{Summary of Total Complexity}
+
+The total computational complexity of Shor's algorithm is defined by the synthesis of its classical and quantum components per iteration, 
+as well as the expected number of iterations required to succeed.
+
+\begin{itemize}
+    \item \textbf{Classical Processing:} 
+    Assuming that the given $N$ is already a composite number, the required time of the classical processing looks as follows. 
+    Computing the initial $\gcd(a, N)$ takes $\bigO(L^2)$ time. Checking if $N$ is not a prime power takes at $\bigO(L \log^2 L \log \log L)$ using faster algorithms.
+    The Continued Fractions Algorithm used in the post processing requires $\bigO(L^3)$ time (or $\bigO(L^2)$ using faster method) \cite{nielsen2010quantum}. 
+    Checking if $a^{r/2} \not\equiv -1 \pmod N$ requires $\bigO(L)$ multiplications, which can be done using fast multiplication algorithms in $\bigO(L^2 \log L)$ time. 
+    The final gcd calculations to extract the factors $p$ and $q$ also run in $\bigO(L^2)$ time. 
+    So summarizing, the total time needed for the classical part requires at most $\bigO(L^2 \log L)$ time. 
+    
+    \item \textbf{Quantum Period-Finding:} 
+    The total runtime is determined by the total number of gates. 
+    The initial Hadamard gates take $\bigO(L)$ operations and IQFT gate requires $\bigO(L^2)$ elementary gates. 
+    The controlled modular exponentiation, is the most time consuming component, and it can be done using $\bigO(L^3)$ gates 
+    (it can be reduced to $\bigO(L^2 \log L)$ using fast multiplication algorithms) \cite{nielsen2010quantum}.
+    
+    \item \textbf{Expected Iterations:}
+    Due to $a$ being chosen randomly, the algorithm is probabilistic.
+    The probability that $a$ produce an even period $r$ and it results in non trivial root of unity is at least $1 - \frac{1}{2^{k-1}}$, 
+    where $k$ is the number of distinct prime factors of $N$. 
+    For any composite number $N$ that is not a prime power, $k \ge 2$, 
+    meaning the success probability of a single iteration is bounded by $\frac{1}{2}$, which gives us $\bigO(1)$ expected number of iterations.
+\end{itemize}
+
+Depending on the choice of implementation of the quantum modular exponentiation circuit, the total complexity can vary between $\bigO(L^3)$ and $\bigO(L^2 \log L)$ 
+(it is the hardest part to optimize). 
+Even the easier version provides the exponential speedup over the classical algorithms and results in total $\bigO((\log N)^3)$ time complexity. 

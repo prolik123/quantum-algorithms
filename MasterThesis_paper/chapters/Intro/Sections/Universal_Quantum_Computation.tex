@@ -21,16 +21,15 @@ quantum algorithms use the Solovay-Kitaev theorem \cite{dawson2005}.
 This theorem says that we do not need an infinite amount of gates to move through the state space and perform our operation.
 Instead of that, we can represent any arbitrary quantum operation as an approximated one with some desired accuracy, $\epsilon$, 
 using only finite set of basic quantum gates. 
-What is also important, it describes that the number of basic gates needed to get this approximation scales only 
-polylogarithmically with $1/\epsilon$.
-This small cost ensures, that approximating the operations will not destroy our time complexity of algorithms.
+It establishes that the length of the required gate sequence (and consequently the added circuit depth) scales only polylogarithmically with $1/\epsilon$. 
+This overhead ensures that approximating these operations will not dominate the asymptotic time complexity of algorithms.
 
 %
 %
 Due to that problem, modern fault tolerant quantum computers use the Clifford+$T$ universal gate set.
-This standard library consists of the Hadamard ($H$), the $\pi/8$ phase gate ($T$), and the two-qubit CNOT gate.
+This standard library consists of the Hadamard ($H$), the phase gate ($S$) and the two-qubit CNOT gate alongside the $\pi/8$ gate ($T$).
 We can also observe an interesting fact on this set. 
-Circuits built entirely of Clifford gates (like $H$, CNOT and $\pi/8$) are easy to simulate on a standard computers.
+Circuits built entirely of Clifford gates (like $H$, $S$, and CNOT) are easy to simulate on a standard computers.
 This limit is formalized by the Gottesman-Knill theorem \cite{nielsen2010quantum}.
 However, after adding $T$ gate to the set, it breaks this classical simulation.
 This also allows us to move freely on the continuous quantum space, giving this set a full quantum universality.
