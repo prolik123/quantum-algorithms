@@ -1,0 +1,117 @@
+\subsection{Quantum Counting}
+
+TALK ABOUT IT!
+
+\begin{problem}[Quantum Counting]
+    Given boolean function $f: \{0, 1\}^n \to \{0, 1\}$ (oracle), 
+    determine the exact number of solutions $M$ for which $f(x) = 1$ within a search space of size $N = 2^n$.
+\end{problem}
+
+\subsubsection{Eigenvalues of the Grover Operator}
+
+The idea of Quantum Counting depends on the eigenvalues of the Grover operator $\mathcal{G} = U_s U_f$. 
+As shown in Section \ref{sec:grover}, $\mathcal{G}$ acts as a rotation by an angle $2\theta$. 
+This rotation happens between the target states $\ket{A}$ and the non target states $\ket{B}$. 
+The rotation angle $\theta$ is defined by the relation:
+
+\bigskip
+\begin{equation}
+    \sin^2(\theta) = \frac{M}{N}
+\end{equation}
+\bigskip
+
+During this rotation, the matrix form of $\mathcal{G}$ is:
+
+\bigskip
+\begin{equation}
+    \mathcal{G} = \begin{pmatrix} 
+        \cos(2\theta) & -\sin(2\theta) \\ 
+        \sin(2\theta) & \cos(2\theta) 
+    \end{pmatrix}
+\end{equation}
+\bigskip
+
+The eigenvectors of this matrix are $\ket{\psi_{\pm}}$, with eigenvalues $e^{\pm i 2\theta}$. 
+Therefore, applying $\mathcal{G}$ to these states creates a phase shift based on the angle $\theta$:
+
+\bigskip
+\begin{equation}
+    \mathcal{G}\ket{\psi_{\pm}} = e^{\pm i 2\theta}\ket{\psi_{\pm}}
+\end{equation}
+\bigskip
+
+The initial state $\ket{s}$, created by the Hadamard gates, is a combination of these two eigenvectors. 
+Because the eigenvalues contain the angle $\theta$, finding this phase lets us calculate the number of solutions. 
+This is done using the formula:
+
+\bigskip
+\begin{equation}
+    M = N \sin^2(\theta)
+\end{equation}
+\bigskip
+
+\subsubsection{Algorithm Structure}
+
+To find the phase $\theta$, the algorithm uses on two quantum registers. 
+The first one is an evaluation register containing $t$ qubits, initialized to $\ket{0}^{\otimes t}$. 
+The second one is a target register containing $n$ qubits, initialized to the uniform superposition $\ket{s}$, where $N = 2^n$. 
+The execution follows the standard QPE framework:
+
+% if needed ofc
+\newpage
+\begin{algorithm}[htbp]
+\caption{Quantum Counting Algorithm}\label{alg:quantum_counting}
+\begin{algorithmic}[1]
+\setlength{\itemsep}{0.5em}
+\State \textbf{Input:} An oracle $U_f$ evaluating $f(x)$, and a precision parameter $t$.
+\State \textbf{Output:} An integer $y$ used to compute the exact number of solutions $M$.
+\State Initialize the first register (evaluation) to the base state: $\ket{\psi_1} = \ket{0}^{\otimes t}$
+\State Initialize the second register (target) to a uniform superposition: $\ket{\psi_2} = \ket{s}$
+\State Apply the Hadamard gate $H^{\otimes t}$ to the first register to create a uniform superposition:
+       \Statex \qquad $\ket{\psi_1} = \frac{1}{\sqrt{2^t}} \sum_{x=0}^{2^t-1} \ket{x}$
+\For{$j = 0$ to $t-1$}
+    \State Apply controlled $\mathcal{G}^{2^j}$, with $j$-th qubit of the first register as control.
+\EndFor
+\State Apply ($QFT^\dagger$) to the first register.
+\State Measure the first register to obtain the integer $y$.
+\end{algorithmic}
+\end{algorithm}
+\subsubsection{Accuracy and Complexity}
+%
+%
+The obtained valuie $y$ is the estimation of the phase such that $\tilde{\theta} = \frac{y \pi}{2^t}$. 
+Using this we may calculate the number of solutions as follows:
+\bigskip
+\begin{equation}
+    \tilde{M} = N \sin^2\left(\frac{y \pi}{2^t}\right)
+\end{equation}
+\bigskip
+%
+%
+
+The precision of the estimation is dependent on the number of qubits $t$ used in the evaluation register. 
+To determine $M$ precisely, the absolute error margin must be strictly less than $1$. 
+The maximum error of this estimation is bounded by:
+\bigskip
+\begin{equation}
+    |\tilde{M} - M| < \frac{2\pi \sqrt{MN}}{2^t} + \frac{\pi^2 N}{2^{2t}}
+\end{equation}
+\bigskip
+%
+%
+
+To ensure that the error to be less than $1$ requires us to set $t$ such it will satisfy the condition:
+
+\bigskip
+\begin{equation}
+    2^t = \Theta(\sqrt{NM})
+\end{equation}
+\bigskip
+%
+%
+
+As $2^t$ determines the number of controlled Grover iterations applied during the QPE phase, the number of oracle queries required to
+count $M$ solutions scales with $\bigO(\sqrt{NM})$. So, ensuring exactness in the worst case scenario (where
+$M \approx N$) requires $t \approx \frac{n}{2} + 1$, resulting in a time complexity of $\bigO(N)$.
+%
+%

@@ -1,0 +1,57 @@
+\subsection{Finding the \texorpdfstring{$k$}{k}-th Smallest Element}
+%
+%
+A generalization of finding the minimum is finding the $k$-th smallest element in an unsorted table $T$. Quantumly, this is solved using a
+divide-and-conquer approach similar to classical Quickselect, but accelerated using the previously defined Quantum Counting.
+%
+%
+
+To decide whether the $k$-th smallest element lies in the lower or upper half of the remaining data, the algorithm selects a random pivot index
+$y$. It must then calculate the exact rank of $T[y]$, which is the number of elements $M$ strictly smaller than $T[y]$. Using Quantum Counting,
+the exact rank $M$ is retrieved.
+%
+%
+
+Once the rank $M$ of the pivot is found:
+\begin{itemize}
+    \item If $M = k - 1$, the pivot is the $k$-th smallest element, and the algorithm terminates.
+    \item If $M > k - 1$, the target element is smaller than the pivot, so the search space is restricted to the elements where $T[x] < T[y]$.
+    \item If $M < k - 1$, the target element is larger than the pivot, so the search space is restricted to $T[x] > T[y]$, and the new target
+    rank becomes $k - M - 1$.
+\end{itemize}
+%
+%
+
+While a single counting step could take up to $\bigO(N)$ in the worst case, Nayak and Wu \cite{nayak1999quantum} showed that by progressively
+shrinking the search space and bounding the counting error, the total quantum query complexity for finding the $k$-th element evaluates to
+$\Theta(\sqrt{N} + \sqrt{k(N-k)})$.
+%
+%
+
+
+\subsection{Approximate \texorpdfstring{$k$}{k}-th Smallest Element}
+%
+%
+In certain algorithms, finding the exact $k$-th smallest element is not required. Instead, we seek an element whose actual rank falls within a
+target range $[k - \Delta, k + \Delta]$ for a defined error margin $\Delta$.
+%
+%
+
+The exact Quantum Selection algorithm is constrained by the strict precision required in the Quantum Counting phase. To guarantee an exact count
+$M$, QPE must use enough ancillary qubits and iterations to resolve the phase to a high degree of accuracy. By relaxing the target to an
+approximate rank, we replace exact Quantum Counting with bounded Amplitude Estimation \cite{brassard1998quantum}.
+%
+%
+
+Amplitude Estimation outputs an estimate $\tilde{M}$ of the true rank $M$ such that $|M - \tilde{M}| \le \Delta$. The error in Amplitude
+Estimation is inversely proportional to the number of Grover iterations applied. To achieve an error margin of $\Delta$, the algorithm only needs
+to perform $c \sqrt{\frac{N}{\Delta}}$ iterations, where $c$ is a constant.
+%
+%
+
+The approximate algorithm performs a binary search over the rank space. At each step, it uses Amplitude Estimation to find the approximate rank of
+a test threshold. If the estimated rank is within the $[k - \Delta, k + \Delta]$ window, the algorithm outputs that element. Because the iterations
+required in the estimation phase are governed by $\sqrt{\frac{N}{\Delta}}$ rather than $\sqrt{NM}$, the overall query complexity is reduced to
+$\bigO(\sqrt{\frac{N}{\Delta}} \log N)$, providing faster execution for large datasets where an approximate solution is acceptable.
+%
+%

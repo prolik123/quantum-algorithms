@@ -1,0 +1,133 @@
+\subsection{Implementation of Quantum Minimum Finding}
+
+The implementation of the quantum minimum finding algorithm our target condition is dynamic. 
+Diffusionue to the fact that the pivot element is updated whenever a smaller value is found, 
+the search oracle (black box) must be constructed again accordingly after each successful iteration. 
+In our Qiskit implementation, 
+this requires a function to generate a logical phase oracle based on the current threshold.
+
+\bigskip
+The code below shows how to construct such an oracle. 
+It iterates through the array space and builds a logical expression for states that satisfy the comparison condition, 
+which is later being parsed by Qiskit's \texttt{PhaseOracleGate} to synthesize the comparison oracle.
+%
+%
+
+\newpage
+\begin{lstlisting}[
+    language=Python, 
+    title={Construction of the comparison oracle.}, 
+    label={lst:min_oracle},              
+    basicstyle=\ttfamily\small,    
+    backgroundcolor=\color{gray!5},
+    frame=single, 
+    rulecolor=\color{gray!40},     
+    framesep=5pt,                 
+    numbers=left, 
+    numberstyle=\tiny\color{gray}, 
+    numbersep=10pt,                
+    commentstyle=\color{green!50!black}\itshape, 
+    keywordstyle=\color{blue}\bfseries, 
+    stringstyle=\color{red!80!black},
+    showstringspaces=false,
+    breaklines=true,
+    aboveskip=1.5em,              
+    belowskip=1.5em                
+]
+
+def create_comparison_oracle(
+    arr: List[int],
+    value: int,
+    num_qubits: int
+) -> Optional[PhaseOracleGate]:
+
+    clauses = []
+    search_space = 2 ** num_qubits
+
+    for i in range(search_space):
+        if i >= len(arr):
+            continue
+
+        if arr[i] < value:
+            binary_string = format(i, f'0{num_qubits}b')
+            clause = f'x{num_qubits - 1 - j}'
+            terms = [f'{clause}' if bit == '1' else f'~{clause}' for j, bit in enumerate(binary_string)]
+            clauses.append(f"({' & '.join(terms)})")
+
+    if not clauses:
+        return None
+
+    return PhaseOracleGate(' | '.join(clauses))
+\end{lstlisting}
+
+\bigskip
+As described earlier the algorithm in the inner loop, draws a random number of Grover iterations, applies them, and measures the result. 
+If the measured index corresponds to a strictly smaller value, the pivot and the oracle are updated, 
+else the upper bound of for the iteration number is increased. The algorithm is fully described below:
+%
+%
+
+\newpage
+\begin{lstlisting}[
+    language=Python, 
+    title={Implementation of the Dürr \& Høyer Quantum Minimum Finding algorithm.}, 
+    label={lst:min_impl},              
+    basicstyle=\ttfamily\small,    
+    backgroundcolor=\color{gray!5},
+    frame=single, 
+    rulecolor=\color{gray!40},     
+    framesep=5pt,                 
+    numbers=left, 
+    numberstyle=\tiny\color{gray}, 
+    numbersep=10pt,                
+    commentstyle=\color{green!50!black}\itshape, 
+    keywordstyle=\color{blue}\bfseries, 
+    stringstyle=\color{red!80!black},
+    showstringspaces=false,
+    breaklines=true,
+    aboveskip=1.5em,              
+    belowskip=1.5em                
+]
+
+def quantum_find_minimum(arr: List[int], shots: int = 1024) -> int:
+    simulator = AerSimulator()
+    num_qubits = (n - 1).bit_length()
+
+    best_idx = random.randint(0, n - 1)
+    sqrt = math.sqrt(n)
+    max_iterations = math.ceil(22.5 * math.ceil(sqrt) + 1.4 * (math.ceil(math.log2(n)) ** 2))
+    total_iterations = 0
+    m = 1.0
+    
+    while total_iterations < max_iterations:
+        current_threshold = arr[best_idx]
+        oracle = create_comparison_oracle(arr, current_threshold, num_qubits)
+        if oracle is None:
+            break
+
+        grover_op = grover_operator(oracle)
+        found = False
+
+        # The BBHT Inner Loop
+        while not found and total_iterations < max_iterations:
+            k = random.randint(1, math.ceil(m))
+            total_iterations += k
+
+            qc = QuantumCircuit(num_qubits)
+            qc.h(range(num_qubits))
+
+            for _ in range(k):
+                qc.append(grover_op, range(num_qubits))
+
+            qc.measure_all()
+            counts = simulator.run(transpile(qc, simulator), shots=shots).result().get_counts()
+            found_idx = int(max(counts, key=counts.get), 2)
+
+            if found_idx < len(arr) and arr[found_idx] < current_threshold:
+                best_idx = found_idx
+                found = True
+            else:
+                m = min(1.2 * m, sqrt)
+
+    return best_idx
+\end{lstlisting}
