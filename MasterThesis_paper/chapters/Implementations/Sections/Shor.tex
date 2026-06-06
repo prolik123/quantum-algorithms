@@ -1,0 +1,522 @@
+\section{Shor's Algorithm Implementations}
+\label{sec:shors_implementation}
+
+The architecture of Shor's algorithm is divided into a classical orchestrator and a quantum circuit builder. 
+Because constructing the modular exponentiation operator $U_a$ is the hardest part of the algorithm to create, 
+three distinct approaches were implemented: a precomputed unitary matrix formulation, which requires $\mathcal{O}(2^L)$ gates, 
+a Quantum Fourier Transform (QFT) based arithmetic implementation scaling at $\mathcal{O}(L^4)$  
+and a Ripple-Carry Adder (RCA) implementation, which uses $\mathcal{O}(L^3)$ gates.
+
+\subsection{Classical Pre and Post Processing}
+
+As shown in the pseudocode of Algorithm \ref{alg:shors}, the quantum part is wrapped inside a classical execution flow. 
+The implementation first eliminates trivial edge cases: even numbers, prime numbers, 
+and perfect powers. This part is fully detached from the quantum part of the Shor's algorithm.
+
+Once a valid random coprime $a$ is chosen, the quantum circuit is constructed, transpiled, and simulated. 
+The measured bitstrings represent the phase $\frac{c}{2^{2L}}$. 
+To extract the period $r$, we use the \texttt{Fraction} class combined with \texttt{limit\_denominator(N)} from Python's \texttt{fractions} module, 
+which efficiently performs the Continued Fractions Algorithm to find the closest fraction whose denominator is less than $N$. 
+At the end of the algorithm, we verify the period and compute the factors using the greatest common divisor.
+
+\newpage
+\begin{lstlisting}[
+    language=Python, 
+    title={Classical control flow, phase extraction, and post-processing.}, 
+    label={lst:shor_classical},              
+    basicstyle=\ttfamily\small,    
+    backgroundcolor=\color{gray!5},
+    frame=single, 
+    rulecolor=\color{gray!40},     
+    framesep=5pt,                 
+    numbers=left, 
+    numberstyle=\tiny\color{gray}, 
+    numbersep=10pt,                
+    commentstyle=\color{green!50!black}\itshape, 
+    keywordstyle=\color{blue}\bfseries, 
+    stringstyle=\color{red!80!black},
+    showstringspaces=false,
+    breaklines=true,
+    aboveskip=1.5em,              
+    belowskip=1.5em                
+]
+# ... (trivial checks omitted for brevity) ...
+
+while attempt <= max_attempts:
+    a = random.randint(2, N - 1)
+    gcd = math.gcd(a, N)
+    if gcd > 1:
+        return gcd, N // gcd # Lucky guess
+
+    # Build and simulate the quantum circuit
+    qc = shor_builder.build_circuit()
+    compiled_qc = transpile(qc, simulator, optimization_level=3)
+    job = simulator.run(compiled_qc, shots=1024)
+    counts = job.result().get_counts()
+
+    sorted_counts = sorted(counts.items(), key=lambda x: x[1], reverse=True)
+    for bitstring, count in sorted_counts[:5]:
+        decimal = int(bitstring.split()[0] if ' ' in bitstring else bitstring, 2)
+        if decimal == 0:
+            continue
+
+        # Map measurement to phase and use Continued Fractions
+        phase = decimal / (2 ** (2 * math.ceil(math.log2(N))))
+        r = Fraction(phase).limit_denominator(N).denominator
+
+        # Verify the period
+        if r > 0 and r % 2 == 0 and pow(a, r, N) == 1:
+            f1 = math.gcd(pow(a, r // 2) - 1, N)
+            f2 = math.gcd(pow(a, r // 2) + 1, N)
+
+            if f1 not in [1, N] and f2 not in [1, N]:
+                return f1, f2 # Success
+    attempt += 1
+\end{lstlisting}
+
+
+\subsection{Quantum Circuit Architecture}
+
+The base architecture for the quantum part initializes the specific registers required for the Quantum Phase Estimation (QPE). 
+The implementation utilizes a base class that defines the core structure:
+\begin{enumerate}
+    \item \textbf{Register Initialization:} 
+    The counting register is constructed with $2L$ qubits, and the target register with $L$ qubits.
+    \item \textbf{Superposition and Target Setup:} 
+    A layer of Hadamard gates is applied to the counting register. 
+    A Pauli-X gate is applied to the first qubit of the target register to set it to the $\ket{1}$ state.
+    \item \textbf{Controlled Operator Loop:} 
+    An abstract method applies the controlled modular exponentiation $U_a^{2^i}$. 
+    This isolates the core algorithm logic from the specific implementation of $U_a$.
+    \item \textbf{Inverse QFT and Measurement:} 
+    The standard Inverse QFT gate is appended to the counting register to extract its phase.
+\end{enumerate}
+
+\newpage
+\begin{lstlisting}[
+    language=Python, 
+    title={Base class structure for Shor's Quantum Circuit.}, 
+    label={lst:shor_base},              
+    basicstyle=\ttfamily\small,    
+    backgroundcolor=\color{gray!5},
+    frame=single, 
+    rulecolor=\color{gray!40},     
+    framesep=5pt,                 
+    numbers=left, 
+    numberstyle=\tiny\color{gray}, 
+    numbersep=10pt,                
+    commentstyle=\color{green!50!black}\itshape, 
+    keywordstyle=\color{blue}\bfseries, 
+    stringstyle=\color{red!80!black},
+    showstringspaces=false,
+    breaklines=true,
+    aboveskip=1.5em,              
+    belowskip=1.5em                
+]
+class ShorsQuantumAlgorithmBase(ABC):
+    def __init__(self, a, N):
+        self.a = a
+        self.N = N
+        self.n_target = math.ceil(math.log2(N))
+        self.n_count = 2 * self.n_target
+
+        self.count_reg = QuantumRegister(self.n_count, 'count')
+        self.x_reg = QuantumRegister(self.n_target, 'x')
+        self.c_reg = ClassicalRegister(self.n_count, 'c')
+
+    def _get_extra_registers(self):
+        return []
+
+    @abstractmethod
+    def _apply_controlled_mod_mult(self, qc, i):
+        pass
+
+    def build_circuit(self):
+        extra_regs = self._get_extra_registers()
+        qc = QuantumCircuit(self.count_reg, self.x_reg, *extra_regs, self.c_reg)
+
+        qc.h(self.count_reg)
+        qc.x(self.x_reg[0])  # Set target base to |1>
+
+        for i in range(self.n_count):
+            self._apply_controlled_mod_mult(qc, i)
+
+        qc.append(QFTGate(self.n_count).inverse(), self.count_reg)
+        qc.measure(self.count_reg, self.c_reg)
+        return qc
+\end{lstlisting}
+
+\subsection{Explicit Unitary Implementation}
+
+The most direct method to write Shor's algorithm is by explicitly constructing the unitary matrix $U_a$ that acts on the target register. 
+We can do so by calculating the permutation of states defined by $\ket{y} \to \ket{y \cdot a^{2^i} \pmod N}$, 
+then construct a $2^L \times 2^L$ NumPy array and convert it into a custom \texttt{UnitaryGate}. 
+
+While being functional, an explicit unitary matrix scales exponentially in memory as also in gate number, 
+which completly destroy Shor's advantage over the classical approach. However, is can be used for validating the phase estimation logic, 
+as also for showing how does the idea works.
+
+\newpage
+\begin{lstlisting}[
+    language=Python, 
+    title={Explicit matrix construction for the Unitary $U_a$ operator.}, 
+    label={lst:shor_unitary},              
+    basicstyle=\ttfamily\small,    
+    backgroundcolor=\color{gray!5},
+    frame=single, 
+    rulecolor=\color{gray!40},     
+    framesep=5pt,                 
+    numbers=left, 
+    numberstyle=\tiny\color{gray}, 
+    numbersep=10pt,                
+    commentstyle=\color{green!50!black}\itshape, 
+    keywordstyle=\color{blue}\bfseries, 
+    stringstyle=\color{red!80!black},
+    showstringspaces=false,
+    breaklines=true,
+    aboveskip=1.5em,              
+    belowskip=1.5em                
+]
+class ShorUnitaryAlgorithm(ShorsQuantumAlgorithmBase):
+    def _apply_controlled_mod_mult(self, qc, i):
+        size = 2 ** self.n_target
+        power = 2 ** i
+        U = np.zeros((size, size))
+        a_power_mod_N = pow(self.a, power, self.N)
+
+        for y in range(size):
+            if y < self.N:
+                target = (y * a_power_mod_N) % self.N
+                U[target, y] = 1
+            else:
+                U[y, y] = 1
+
+        unitary_gate = UnitaryGate(U, label=f"({self.a}^{power})mod{self.N}").control(1)
+        qc.append(unitary_gate, [self.count_reg[i]] + self.x_reg[:])
+\end{lstlisting}
+\subsection{QFT-Based Modular Arithmetic Implementation (\texorpdfstring{$\mathcal{O}(L^4)$}{O(L4)})}
+
+To achieve polynomial complexity, the modular exponentiation operator must be decomposed into elementary arithmetic 
+gates. One approach utilizes QFT-based addition \cite{beauregard2002circuit}. This method maps numbers to the phase 
+basis using controlled phase rotations, which encodes carry operations into quantum phases and eliminates the need for 
+ancillary carry qubits.
+
+The arithmetic is constructed from three operations: QFT addition, modular addition and modular multiplication.
+
+\subsubsection{Constructing the Arithmetic Components}
+
+\textbf{1. QFT Addition:}
+The building block is the QFT adder. Its responsibility is to add a constant $a$ to a quantum register $\ket{x}$, 
+the register is first transformed into the Fourier basis. In this basis, addition is performed by applying independent 
+phase rotations to each qubit. The $k$-th qubit of the register undergoes a $Z$-axis phase shift proportional 
+to the binary significance of the constant.
+
+\bigskip
+\noindent \textbf{2. Modular Addition:}
+Modular addition $\ket{x} \to \ket{(x + a) \pmod N}$ requires adding the modulo $N$ boundary. Because numerical inequalities 
+cannot be evaluated while the state is in the Fourier basis, the algorithm must transition between bases to check for underflow. 
+The sequence of operations is as follows:
+\begin{itemize}
+    \item \textbf{Addition and Subtraction:} Conditionally add $a$, then unconditionally subtract $N$ in the Fourier basis.
+    \item \textbf{Basis Swap and Check:} Apply an Inverse QFT to return the target register to the computational basis. 
+    The most significant bit (MSB) acts as a sign bit. If the MSB is $\ket{1}$, an underflow occurred (meaning $x + a < N$). 
+    A CNOT gate copies this underflow state to a single auxiliary qubit.
+    \item \textbf{Restoration:} Apply a QFT to return to the Fourier basis. If the auxiliary qubit is $\ket{1}$, the circuit 
+    conditionally adds $N$ back to restore the correct positive sum.
+    \item \textbf{Ancilla Cleanup:} To ensure the auxiliary qubit is uncomputed back to $\ket{0}$ and does not break the 
+    phase kickback, the addition of $a$ is temporarily reversed, the CNOT is uncomputed, and $a$ is added back.
+\end{itemize}
+
+\noindent \textbf{3. Modular Multiplication:}
+
+The multiplication operator $\ket{x}\ket{0} \to \ket{x}\ket{x \cdot a \pmod N}$ uses a controlled "shift-and-add" method. 
+The integer $x$ in the control register represents a binary sum $\sum x_i 2^i$. For each qubit $x_i$, the circuit conditionally 
+adds a precomputed classical constant $(a \cdot 2^i) \pmod N$ into a dedicated accumulator register using the modular adder.
+
+
+\newpage
+\begin{lstlisting}[
+    language=Python, 
+    title={Step-by-step construction of QFT Modular Addition and Multiplication.}, 
+    label={lst:shor_mult_gate},              
+    basicstyle=\ttfamily\small,    
+    backgroundcolor=\color{gray!5},
+    frame=single, 
+    rulecolor=\color{gray!40},     
+    framesep=5pt,                
+    numbers=left, 
+    numberstyle=\tiny\color{gray}, 
+    numbersep=10pt,                
+    commentstyle=\color{green!50!black}\itshape, 
+    keywordstyle=\color{blue}\bfseries, 
+    stringstyle=\color{red!80!black},
+    showstringspaces=false,
+    breaklines=true,
+    aboveskip=1.5em,              
+    belowskip=1.5em                
+]
+    @classmethod
+    def _qft_mod_add(cls, num_qubits, a, N):
+        ctrl = QuantumRegister(1, 'ctrl')
+        target = QuantumRegister(num_qubits, 'target')
+        aux = QuantumRegister(1, 'aux')
+        qc = QuantumCircuit(ctrl, target, aux, name=f"+{a} mod {N}")
+
+        add_a = cls._qft_add(num_qubits, a).control(1)
+        sub_N = cls._qft_add(num_qubits, -N)
+        add_N = cls._qft_add(num_qubits, N).control(1)
+
+        qc.append(QFTGate(num_qubits), target)
+        qc.append(add_a, [ctrl[0]] + target[:])
+        qc.append(sub_N, target[:])
+
+        # 3. Check for underflow in computational basis
+        qc.append(QFTGate(num_qubits).inverse(), target)
+        qc.cx(target[-1], aux[0])                   
+        
+        # 4. Conditionally restore 'N' if underflow occurred
+        qc.append(QFTGate(num_qubits), target)
+        qc.append(add_N, [aux[0]] + target[:])      
+
+        # 5. Uncompute the auxiliary qubit cleanly
+        qc.append(cls._qft_add(num_qubits, -a).control(1), [ctrl[0]] + target[:])
+        qc.append(QFTGate(num_qubits).inverse(), target)
+        qc.x(target[-1])
+        qc.cx(target[-1], aux[0])
+        qc.x(target[-1])
+        qc.append(QFTGate(num_qubits), target)
+        qc.append(add_a, [ctrl[0]] + target[:])
+        qc.append(QFTGate(num_qubits).inverse(), target)
+        
+        return qc.to_gate()
+
+    @classmethod
+    def _c_mod_mult(cls, num_qubits, a, N):
+        ctrl = QuantumRegister(1, 'ctrl')
+        x_reg = QuantumRegister(num_qubits, 'x')
+        accum = QuantumRegister(num_qubits, 'accum')
+        aux = QuantumRegister(1, 'aux')
+        qc = QuantumCircuit(ctrl, x_reg, accum, aux, name=f"*{a} mod {N}")
+
+        # Shift-and-add loop: conditionally add (a * 2^i) mod N
+        for i in range(num_qubits):
+            shifted_a = (a * (2 ** i)) % N
+            mod_adder = cls._qft_mod_add(num_qubits, shifted_a, N).control(1)
+            qc.append(mod_adder, [ctrl[0], x_reg[i]] + accum[:] + [aux[0]])
+            
+        return qc.to_gate()
+\end{lstlisting}
+
+\subsubsection{Circuit Execution and Cleanup}
+
+The final component manages the execution of the $U_a^{2^i}$ operator within the QPE framework. The multiplication is 
+applied from the target register (\texttt{x\_reg}) into an empty accumulator (\texttt{accum\_reg}). Once the sequence is 
+complete, the states are swapped so the target register holds the updated value. Finally, to free the accumulator for the 
+next iteration without disrupting the quantum state, the inverse modular multiplication is applied using the modular inverse 
+$a^{-1} \pmod N$, effectively uncomputing the temporary state back to $\ket{0}$.
+
+\newpage
+\begin{lstlisting}[
+    language=Python, 
+    title={Executing and uncomputing the controlled modular multiplier.}, 
+    label={lst:shor_execution},              
+    basicstyle=\ttfamily\small,    
+    backgroundcolor=\color{gray!5},
+    frame=single, 
+    rulecolor=\color{gray!40},     
+    framesep=5pt,                
+    numbers=left, 
+    numberstyle=\tiny\color{gray}, 
+    numbersep=10pt,                
+    commentstyle=\color{green!50!black}\itshape, 
+    keywordstyle=\color{blue}\bfseries, 
+    stringstyle=\color{red!80!black},
+    showstringspaces=false,
+    breaklines=true,
+    aboveskip=1.5em,              
+    belowskip=1.5em                
+]
+    def __init__(self, a, N):
+        super().__init__(a, N)
+        self.accum_reg = QuantumRegister(self.n_target, 'accum')
+        self.aux_reg = QuantumRegister(1, 'aux')
+
+    def _get_extra_registers(self):
+        return [self.accum_reg, self.aux_reg]
+
+    def _apply_controlled_mod_mult(self, qc, i):
+        a_pow_mod = pow(self.a, 2 ** i, self.N)
+
+        # Apply multiplication into the accumulator
+        multiplier = self._c_mod_mult(self.n_target, a_pow_mod, self.N)
+        
+        qc.append(
+            multiplier, 
+            [self.count_reg[i]] + self.x_reg[:] + self.accum_reg[:] + [self.aux_reg[0]]
+        )
+
+        # Swap target and accumulator
+        for j in range(self.n_target):
+            qc.swap(self.x_reg[j], self.accum_reg[j])
+
+        a_inv = pow(a_pow_mod, -1, self.N)
+        inv_multiplier = self._c_mod_mult(self.n_target, a_inv, self.N).inverse()
+        
+        qc.append(
+            inv_multiplier, 
+            [self.count_reg[i]] + self.x_reg[:] + self.accum_reg[:] + [self.aux_reg[0]]
+        )
+\end{lstlisting}
+
+\subsubsection{Gate Complexity and the \texorpdfstring{$\mathcal{O}(L^4)$}{O(L4)} Overhead}
+
+While QFT adders reduce the total qubit count, they introduce a gate complexity overhead. Standard QFT and Inverse QFT 
+operations require $\mathcal{O}(L^2)$ gates. Because the modular addition requires switching back and forth between the 
+computational and Fourier bases to evaluate the underflow condition, the $\mathcal{O}(L^2)$ transformation overhead applies to 
+every single addition step. 
+Multiplying an $L$-bit number requires $L$ modular additions, results in that a modular multiplication complexity equals to $\mathcal{O}(L^3)$. 
+Expanding this across the $2L$ controlled multiplications necessary for Shor's algorithm it results in an  complexity of $\mathcal{O}(L^4)$.
+
+
+\subsection{Ripple-Carry Arithmetic Implementation (\texorpdfstring{$\mathcal{O}(L^3)$}{O(L3)})}
+
+To reduce the computational depth and achieve the standard $\mathcal{O}(L^3)$ complexity, the modular 
+exponentiation can be implemented using Ripple-Carry Adders (RCA). Unlike the QFT approach, RCA 
+performs arithmetic operations directly in the computational basis. A standard quantum ripple-carry 
+addition requires $\mathcal{O}(L)$ gates. By avoiding the $\mathcal{O}(L^2)$ Fourier basis 
+transformations, the overall complexity of the modular exponentiation drops to $\mathcal{O}(L^3)$.
+
+This improvement in gate complexity comes at the cost of the total number of qubits used. 
+The RCA approach requires additional ancillary qubits to propagate carry bits. 
+The architecture allocates an accumulator register (\texttt{accum\_reg}), a carry register (\texttt{carry\_reg}), and a single auxiliary 
+qubit (\texttt{aux\_reg}) for underflow tracking.
+
+\subsubsection{RCA Modular Addition and Exponentiation}
+
+The modular addition logic mirrors the sequence used in the QFT implementation but executes 
+entirely with computational basis adders (\texttt{\_rca\_add\_constant}):
+\begin{enumerate}
+    \item \textbf{Initial Addition:} 
+    Conditionally add the constant $A_j$ to the target register.
+    \item \textbf{Trial Subtraction:} 
+    Unconditionally subtract $N$ using Two's Complement addition.
+    \item \textbf{Underflow Check:} 
+    The most significant bit directly indicates an underflow. 
+    A CNOT gate copies this state to the auxiliary qubit.
+    \item \textbf{Conditional Restoration:}
+    If the auxiliary qubit is $\ket{1}$, $N$ is conditionally added back to restore the correct positive sum.
+    \item \textbf{Uncomputing the Ancilla:} 
+    The addition of $A_j$ is temporarily reversed to reset the auxiliary qubit to $\ket{0}$, 
+    ensuring no residual entanglement disrupts the phase kickback, before $A_j$ is reapplied.
+\end{enumerate}
+
+During the execution of the $U_a^{2^i}$ operator, the multiplication evaluates into the empty 
+accumulator register. The states of the target and accumulator registers are then swapped. 
+At the end, to free the accumulator for the next multiplication cycle, the state is uncomputed 
+using the modular inverse $a^{-1} \pmod N$. 
+
+\newpage
+\begin{lstlisting}[
+    language=Python, 
+    title={Ripple-Carry Adder Implementation for $\mathcal{O}(L^3)$ Shor's Algorithm.}, 
+    label={lst:shor_rca_impl},              
+    basicstyle=\ttfamily\small,    
+    backgroundcolor=\color{gray!5},
+    frame=single, 
+    rulecolor=\color{gray!40},     
+    framesep=5pt,                
+    numbers=left, 
+    numberstyle=\tiny\color{gray}, 
+    numbersep=10pt,                
+    commentstyle=\color{green!50!black}\itshape, 
+    keywordstyle=\color{blue}\bfseries, 
+    stringstyle=\color{red!80!black},
+    showstringspaces=false,
+    breaklines=true,
+    aboveskip=1.5em,              
+    belowskip=1.5em                
+]
+from qiskit import QuantumCircuit, QuantumRegister
+from src.algorithms.shor.shor_base import ShorsQuantumAlgorithmBase
+
+class ShorN3Algorithm(ShorsQuantumAlgorithmBase):
+    def __init__(self, a, N):
+        super().__init__(a, N)
+        self.accum_reg = QuantumRegister(self.n_target + 1, 'accum')
+        self.carry_reg = QuantumRegister(self.n_target + 1, 'carry')
+        self.aux_reg = QuantumRegister(1, 'aux')
+
+    def _get_extra_registers(self):
+        return [self.accum_reg, self.carry_reg, self.aux_reg]
+
+    @classmethod
+    def _rca_add_constant(cls, num_qubits, constant):
+        if constant < 0:
+            constant = (2 ** num_qubits) + constant
+
+        target = QuantumRegister(num_qubits, 'target')
+        carry = QuantumRegister(num_qubits, 'carry')
+        qc = QuantumCircuit(target, carry, name=f"+{constant}_RCA")
+        return qc.to_gate()
+
+    @classmethod
+    def _rca_mod_add(cls, num_qubits, a, N):
+        ctrl = QuantumRegister(1, 'ctrl')
+        target = QuantumRegister(num_qubits, 'target')
+        carry = QuantumRegister(num_qubits, 'carry')
+        aux = QuantumRegister(1, 'aux')
+        qc = QuantumCircuit(ctrl, target, carry, aux, name=f"+{a} mod {N}")
+
+        add_a = cls._rca_add_constant(num_qubits, a).control(1)
+        sub_N = cls._rca_add_constant(num_qubits, -N)
+        add_N = cls._rca_add_constant(num_qubits, N).control(1)
+        sub_a = cls._rca_add_constant(num_qubits, -a).control(1)
+
+        qc.append(add_a, [ctrl[0]] + target[:] + carry[:])
+        qc.append(sub_N, target[:] + carry[:])
+        qc.cx(target[-1], aux[0])
+        qc.append(add_N, [aux[0]] + target[:] + carry[:])
+
+        qc.append(sub_a, [ctrl[0]] + target[:] + carry[:])
+        qc.x(target[-1])
+        qc.cx(target[-1], aux[0])
+        qc.x(target[-1])
+        qc.append(add_a, [ctrl[0]] + target[:] + carry[:])
+
+        return qc.to_gate()
+
+    @classmethod
+    def _c_mod_mult(cls, num_qubits, a, N):
+        ctrl = QuantumRegister(1, 'ctrl')
+        x_reg = QuantumRegister(num_qubits, 'x')
+        accum = QuantumRegister(num_qubits + 1, 'accum')
+        carry = QuantumRegister(num_qubits + 1, 'carry')
+        aux = QuantumRegister(1, 'aux')
+
+        qc = QuantumCircuit(ctrl, x_reg, accum, carry, aux, name=f"*{a} mod {N}")
+
+        for i in range(num_qubits):
+            shifted_a = (a * (2 ** i)) % N
+            mod_adder = cls._rca_mod_add(num_qubits + 1, shifted_a, N).control(1)
+            qc.append(mod_adder, [ctrl[0], x_reg[i]] + accum[:] + carry[:] + [aux[0]])
+
+        return qc.to_gate()
+
+    def _apply_controlled_mod_mult(self, qc, i):
+        a_pow_mod = pow(self.a, 2 ** i, self.N)
+        multiplier = self._c_mod_mult(self.n_target, a_pow_mod, self.N)
+        
+        # Wrapped to enforce strict line length limits
+        qc.append(multiplier, 
+            [self.count_reg[i]] + self.x_reg[:] + self.accum_reg[:] + self.carry_reg[:] + [self.aux_reg[0]])
+
+        for j in range(self.n_target):
+            qc.cswap(self.count_reg[i], self.x_reg[j], self.accum_reg[j])
+
+        a_inv = pow(a_pow_mod, -1, self.N)
+        inv_multiplier = self._c_mod_mult(self.n_target, a_inv, self.N).inverse()
+        
+        # Wrapped to enforce strict line length limits
+        qc.append(inv_multiplier, 
+            [self.count_reg[i]] + self.x_reg[:] + self.accum_reg[:] + self.carry_reg[:] + [self.aux_reg[0]])
+\end{lstlisting}

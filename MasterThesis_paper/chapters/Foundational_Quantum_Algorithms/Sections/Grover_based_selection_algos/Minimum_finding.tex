@@ -1,0 +1,124 @@
+\subsection{Finding the Minimum}
+%
+%
+
+The unstructured search problem addressed by the Grover's algorithm assumes that we are looking for a specific target element.
+In practical applications, we often need to find an optimal element, such as the minimum value of some set.
+Dürr and Høyer \cite{durr1996quantum} introduced an algorithm that utilizes Grover's search to find the minimum element in an unsorted list.
+%
+%
+
+Let $T$ be an unsorted array of $N$ distinct items.
+The algorithm uses Grover's search in iteration to find an index, which correspond to the value that is strictly smaller than a current known minimum.
+We keep a current index $y$ (pivot), at first chosen randomly and then construct a oracle $U_f$ that evaluates the condition $f(x) = 1$ if $T[x] < T[y]$, 
+and $0$ otherwise. Based on that we try to find 
+%
+%
+
+Because the number of items smaller than $T[y]$ is unknown and changes between iterations, applying the standard Grover's algorithm with a 
+fixed number of iterations would lead to the overshooting effect. 
+Also, using a Fixed Point Search in here at every step would increase the overall final complexity by a logarithmic factor, which leads 
+to a little different approach.
+%
+%
+
+To make it optimal scaling, the algorithm relies on the quantum search variant introduced by Boyer et al. \cite{boyer1998tight}. 
+This variant initializes an number of Grover's iterations upper bound $m = 1$, 
+assuming that at the start of the algorithm the number of solutions $M$ is large. 
+The number of applied Grover iterations is chosen uniformly at random from the interval $[0, m]$. 
+If we measure an element smaller than $T[y]$, the pivot is updated and $m$ resets. 
+If we fail to find a smaller $y$, it means that $M$ is smaller than assumed and the required number of iterations should be larger. 
+The upper bound $m$ is then multiplied by a constant factor, defined as $\frac{6}{5}$, to make it an exponential search. 
+%
+%
+
+The autors in the work intoduce also a global iteration limit, 
+bounding the total number of Grover iterations required across the entire execution and returning the proper result with sufficinet probability, 
+the algorithm terminates and returns the current minimum as we hit the global threshold of iterations.
+%
+%
+% if needed ofc
+\newpage
+\begin{algorithm}[htbp]
+\caption{Quantum Minimum Finding Algorithm (Dürr \& Høyer)}\label{alg:grover_min_pure}
+\begin{algorithmic}[1]
+\setlength{\itemsep}{0.5em}
+\State \textbf{Input:} An array $T$ of $N$ elements.
+\State \textbf{Output:} The index $y$ such that $T[y]$ is the minimum element.
+\State Choose an initial index $y \in \{0, 1, \dots, N-1\}$ at random.
+\State Initialize global step counter: $total\_steps \leftarrow 0$
+\State Calculate maximum threshold: $max\_steps \leftarrow 22.5\sqrt{N} + 1.4\log_2^2(N)$
+
+\While{$total\_steps < max\_steps$}
+    \State Create an oracle $U_f$ such that $f(x) = 1$ if $T[x] < T[y]$, and $0$ otherwise.
+    
+    \State Initialize the iteration upper bound: $m \leftarrow 1$
+    \State Set condition flag: $found \leftarrow \text{False}$
+    
+    \While{not $found$ and $total\_steps < max\_steps$}
+        \State Choose integer $k$ at random from $[0, m]$.
+        \State $total\_steps \leftarrow total\_steps + k$
+    
+        \State Apply $k$ Grover iterations to the uniform superposition state.
+        \State Measure the qubits to observe an index $y'$.
+        
+        \If{$T[y'] < T[y]$}
+            \State Update the current minimum index: $y \leftarrow y'$
+            \State $found \leftarrow \text{True}$
+        \Else
+            \State Increase the iteration upper bound: $m \leftarrow \frac{6}{5}m$
+        \EndIf
+    \EndWhile
+\EndWhile
+
+\State \Return $y$
+\end{algorithmic}
+\end{algorithm}
+
+\bigskip
+To calculate the time complexity of this algorithm, as also understand the global threshold of iterations, 
+we must analyse the expected number of total iterations to find the minimum. 
+Let assign the elements a ranks they would have if they would be sorted, the rank would be from $1$ (the minimum) to $N$ (the maximum). 
+If the current minimum has rank $r$, there are exactly $r - 1$ elements smaller than it. 
+When the algorithm searches for a new smaller element, the uniform superposition ensures it picks one of these $r - 1$ elements 
+uniformly at random, so the expected rank of the new element is $\frac{r}{2}$.
+%
+%
+
+\bigskip
+The number of Grover iterations required to find one of the $r - 1$ solutions in $N$ elements list is proportional to $\sqrt{\frac{N}{r-1}}$. 
+Since the rank is cut by half on average at each step, the number of required iterations grows as the target space shrinks. 
+That means that if we would look at the sequence of expected number of iterations at each query, it will look like:
+$$1, \sqrt{2}, 2, \dots, \sqrt{N}$$ 
+So the total expected number of iterations $Q$ is the sum of these steps:
+\bigskip
+\begin{equation}
+    Q \approx \sum_{j=0}^{\log_2 N} \sqrt{\frac{N}{N/2^j}} = \sum_{j=0}^{\log_2 N} (\sqrt{2})^j
+\end{equation}
+\bigskip
+%
+%
+
+After factoring out the $\sqrt{N}$ and reversing the index to sum from the most iteration consuming step downwards, 
+this can be written as a geometric series:
+\bigskip
+\begin{equation}
+    Q \approx \sqrt{N} \sum_{i=0}^{\log_2 N} \left(\frac{1}{\sqrt{2}}\right)^i
+\end{equation}
+which converges to $\bigO(\sqrt{N})$.
+\bigskip
+%
+%
+
+Dürr and Høyer proved that the exact expected total number of iterations is bounded by $\frac{45}{2}\sqrt{N} + \bigO(\log^2 N)$. 
+This bound corresponds to the global cutoff threshold of $22.5\sqrt{N} + 1.4\log_2^2(N)$ used in the algorithm.
+%
+%
+
+\bigskip
+While the number of iterations is bound by $\bigO(\sqrt{N})$, we know from the previous section that the number of elementary gates required to 
+synthesis single Grover iteration is $\bigO(\log_2 N + T_f)$, where $T_f$ is the number of gates that the $U_f$ is constructed from. 
+Due to that the total number of elementary gates used in the algorithm evaluates to $\bigO(\sqrt{N} (\log_2 N + T_f))$, 
+which is the same as performing a single worst case Grover search.
+%
+%

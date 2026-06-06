@@ -28,7 +28,7 @@ class GroverAlgorithmFixedPoint(GroverAlgorithmBase):
         return qc
 
     def build_circuit(self, number_of_solutions: int = None) -> QuantumCircuit:
-        iterations = 2*(self._calculate_optimal_iterations(number_of_solutions) + 17)
+        iterations = 2*(self._calculate_optimal_iterations(number_of_solutions) + 3)
         qc = QuantumCircuit(self.num_qubits, self.num_qubits)
 
         qc.h(range(self.num_qubits))

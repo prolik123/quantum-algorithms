@@ -1,15 +1,14 @@
 \section{The Qubit}
 
-The fundamental unit of quantum information is the \textit{qubit} (quantum bit) \cite{nielsen2010quantum}.
-%
-%
+The fundamental unit of quantum information is the \textit{qubit} (quantum bit) \cite{nielsen2010quantum}. 
 While a bit is a logical abstraction realized physically by a system with two distinct stable states (such as a high or low electrical voltage), 
-a qubit is a two-level quantum mechanical system.
-%
-%
-Physical realizations of a qubit may include the spin configuration of a single electron or the polarization state of a photon.
-%
-%
+a qubit is a two level quantum mechanical system. 
+Physical realizations of a qubit are diverse, encompassing both natural and artificial quantum systems. 
+Prominent examples include the spin configuration of a single electron in a quantum dot \cite{loss1998}, 
+the polarization state of a photon \cite{knill2001}, 
+trapped ions manipulated by lasers \cite{cirac1995}, 
+and macroscopic superconducting circuits \cite{devoret2013}.
+
 \subsection{Computational Basis}
 
 The state of a single qubit is represented by a unit vector from two dimensional complex Hilbert space, $\mathbb{C}^2$.
@@ -29,7 +28,7 @@ These vectors correspond directly to the deterministic logical states $0$ and $1
 Unlike the bit, which must be in one state or the other, a qubit can exist in a linear combination of its basis states.
 %
 %
-This property is known as \textit{superposition}. It allows quantum algorithms to process many informations simultaneously.
+This property is known as \textit{superposition}. It allows quantum algorithms to process many pieces of informations simultaneously.
 A generalized qubit state $\ket{\psi}$ is described by the equation:
 \bigskip
 \begin{equation}
@@ -44,7 +43,7 @@ According to the Born rule, if we measure a qubit, the superposition will collap
 %
 %
 The probability of the $\ket{0}$ is $P(0) = |\alpha|^2$, and the probability of $\ket{1}$ is $P(1) = |\beta|^2$, which in total gives us
-that it must sum to exactly 100\%.
+that it must sum to exactly $1$.
 %
 %
 This forces the state to be bound by the normalization condition:
@@ -57,7 +56,7 @@ This forces the state to be bound by the normalization condition:
 %
 \subsection{The Bloch Sphere}
 
-As $\alpha$ and $\beta$ are complex numbers, a qubit state in thoery have four real parameters, but now using 
+As $\alpha$ and $\beta$ are complex numbers, a qubit state can be described with four real parameters, but now using 
 the normalization condition we can write a single qubit using only three real parameters:
 %
 %
@@ -76,22 +75,24 @@ from the expression:
     \ket{\psi} = e^{i\gamma_\alpha} \left( \cos\left(\frac{\theta}{2}\right)\ket{0} + e^{i(\gamma_\beta - \gamma_\alpha)}\sin\left(\frac{\theta}{2}\right)\ket{1} \right)
 \end{equation}
 \bigskip
+
 The term $e^{i\gamma_\alpha}$ before the parentheses is known as the global phase factor of the quantum state.
 %
 %
-
 As we calculate the probability of measurement, the global phase is multiplied by its conjugate:
 %
 %
 \bigskip
 \begin{equation}
-    |e^{i\gamma \alpha}|^2 = e^{i\gamma \alpha} \cdot e^{-i\gamma \alpha} = e^0 = 1
+    |e^{i\gamma_\alpha}|^2 = e^{i\gamma_\alpha} \cdot e^{-i\gamma_\alpha} = e^0 = 1
 \end{equation}
 \bigskip
 %
 %
-Because of this, we can define $\phi$, as $\phi = \gamma_\beta - \gamma_\alpha$ and simplify the parameterization of qubit state 
-using only two real angles, $\theta$ and $\phi$:
+
+Because this global phase factor has no observable effect on the quantum state evolution or measurement outcomes, 
+we can safely discard $\gamma_\alpha$. This allows us to define the relative phase $\phi$ as $\phi = \gamma_\beta - \gamma_\alpha$, 
+simplifying the parameterization of the qubit state using only two real angles, $\theta$ and $\phi$:
 %
 %
 \bigskip
@@ -102,28 +103,28 @@ using only two real angles, $\theta$ and $\phi$:
 %
 %
 
-The polar angle $0 \leq \theta \leq \pi$ is responsible for probability distribution of $\ket{0}$ and $\ket{1}$ outcomes.
+The polar angle $0 \leq \theta \leq \pi$ is responsible for the probability distribution of $\ket{0}$ and $\ket{1}$ outcomes.
 The azimuthal angle $0 \leq \phi < 2\pi$ defines the \textit{relative phase} between the two states and will be really useful 
 factor in quantum algorithms (e.g. Grover's algorithm).
 %
 %
-Now we can map every qubit state to a point on the surface of a unit sphere, known also as the \textbf{Bloch Sphere} \cite{nielsen2010quantum}.
+Now we can map every qubit state to a point on the surface of a unit sphere, also known as the \textbf{Bloch Sphere} \cite{nielsen2010quantum}.
 \begin{itemize}
     \item The North Pole ($\theta = 0$) represents the state $\ket{0}$.
     \item The South Pole ($\theta = \pi$) represents the state $\ket{1}$.
     \item Points lying perfectly on the equator (e.g., $\theta = \pi/2, \phi = 0$) represent equal superpositions.
-    Where, the qubit has a 50\% chance of collapsing into either basis state upon measurement.
+    Where, the qubit has a $\frac{1}{2}$ chance of collapsing into either basis state upon measurement.
 \end{itemize}
 %
 %
 
-Bloch sphere provides an visual intuition for single qubit operations, as they are just rotations on the sphere, however 
-it fails to generalize to systems with many qubits due to non-local nature of quantum entanglement.
+The Bloch sphere provides a visual intuition for single qubit operations, as they are just rotations on the sphere, however 
+it fails to generalize to systems with many qubits due to non local nature of quantum entanglement.
 %
 %
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.5\textwidth]{Bloch_sphere.jpg}
-    \caption{Example Bloch sphere. Source: Wikipedia.}
-    \label{fig:Bloch_sphere}
+    \caption{Example Bloch sphere. Source: \cite{wiki_blochsphere}.}
+    \label{fig:bloch_sphere}
 \end{figure}

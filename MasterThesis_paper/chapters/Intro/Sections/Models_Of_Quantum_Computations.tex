@@ -1,12 +1,12 @@
 \section{Theoretical Machine and Memory Models}
 
 Before we can start to analyze how fast or efficient are quantum algorithms, 
-we first need to define the theoretical models (computing model) it could runs on. 
+we first need to define the theoretical models (computing model) they could run on. 
 
 %
 %
 The quantum circuit computing model is great for visualizing and designing algorithms, it is more intuitive and 
-easier to write in a readable for, but formal computer science uses the abstract Quantum Turing Machine (QTM). 
+easier to write in a readable form, but formal computer science uses the abstract Quantum Turing Machine (QTM).
 Proving that these two computing models are equivalent in terms of the computing capabilities is what allows us to 
 use quantum circuits to solve problems \cite{bernstein1997}.
 
@@ -55,86 +55,66 @@ always sums exactly to 100\% \cite{bernstein1997}.
 
 If we pause or stop a running QTM at any moment, it is not just in one specific tape configuration. 
 It exists in a big, entangled superposition of the tape contents, head position, and its internal state. 
-When we at the end measures the state of the machine, the probability of seeing any specific setup 
+When we at the end measure the state of the machine, the probability of seeing any specific setup 
 is given by the Born rule. 
 %
 %
 
-Also by proving that a single "Universal" QTM (similar to normal TM) can simulate any other QTM, 
+Also by proving that a single Universal QTM (similar to normal TM) can simulate any other QTM, 
 researchers created the groundwork for defining what quantum computers can solve in practice.
 
 %
 %
 \subsection{Equivalence of QTMs and Quantum Circuits}
-%
-%
 
 While the QTM is an ideal framework for formal proofs, it is hard to use for algorithm design. 
 Due to that, almost all quantum algorithms are written using the much more intuitive quantum circuit model. 
 The reason we can switch between these two models without loosing any formality it is because 
-of a theorem by Andrew Yao in 1993 \cite{yao1993}.
-%
-%
+of a theorem by Andrew Yao in 1993.
 
-\textbf{Theorem (Yao's Equivalence):} 
+\begin{theorem}[Yao's Equivalence \cite{yao1993}]
 Any computation that successfully halts in time $T(n)$ on a Quantum Turing Machine can be simulated by 
-a quantum circuit using at most $\mathcal{O}(T(n)^2)$ gates. 
-%
-%
-Also in the other direction, any quantum circuit with $S(n)$ gates can be simulated by a 
+a quantum circuit using at most $\bigO(T(n)^2)$ gates. Also, any quantum circuit with $S(n)$ gates can be simulated by a 
 QTM in a time bounded by a polynomial of $S(n)$.
-%
-%
+\end{theorem}
 
+\begin{proof}[Equivalence of QTMs and Quantum Circuits (Proof outline)]\leavevmode\par
+\vspace{1em}
+\textbf{Simulating a QTM with a Circuit:}
+\vspace{0.5em}
 
-\textbf{Simulating a QTM with a Circuit (Proof outline):}
 Let's take a QTM that runs for $T(n)$ steps. 
 In that time, its tape head can only move at most $T(n)$ cells away from the start. 
-%
-%
 Because the space is bounded from above, 
-we can constructe a quantum circuit where each qubit represents a specific cell on that tape. 
-%
-%
+we can construct a quantum circuit where each qubit represents a specific cell on that tape. 
 Since the QTM reads exactly one cell at a time, a single step of the machine translates to a small layer 
 of quantum logic gates. 
-%
-%
 
 To simulate the run from the beggining to the end, we will just connect $T(n)$ of these gate layers together. 
-%
-%
 To handle the fact that the tape head might be in a superposition of different locations, 
 we use controlled-SWAP gates to route information. 
-%
-%
-This ensures the final circuit size only grows to about $\mathcal{O}(T(n)^2)$.
+This ensures the final circuit size only grows to about $\bigO(T(n)^2)$.
 
-\textbf{Simulating a Circuit with a QTM (Proof outline):}
-%
-%
+\vspace{1em}
+\textbf{Simulating a Circuit with a QTM:}
+\vspace{0.5em}
 
 Going in the other way, a Universal QTM can act as a circuit interpreter. 
-%
-%
-
 First, the machine computes the blueprint of the required circuit. 
 The QTM then uses its tape to hold the logical states of the circuit's qubits. 
-%
-%
 
 It reads the generated blueprint one gate at a time. 
 To apply a gate, the QTM moves its head to the correct "qubit" cells and applies the unitary matrix. 
 Moving the head back and forth to connect non-adjacent qubits takes some time, but this time only scales polynomially. 
-Because of this, the simulation is efficient. $\blacksquare$
-%
-%
+Because of this, the simulation is efficient.
+\end{proof}
 
+\begin{comment}
 \subsection{Quantum Random Access Memory (QRAM)}
 %
 %
 
-A thing worth to mention is Quantum Random Access Memory (QRAM). 
+A concept worth mentioning is Quantum Random Access Memory (QRAM). 
 While the QTM and circuit models cover standard operations, some new algorithms need something more. 
 %
 %
@@ -149,12 +129,12 @@ they rely on a specialized theoretical hardware called QRAM \cite{giovannetti200
 %
 %
 
-Classic RAM lets a computer get one specific piece (sequential pack) of data from a 
-single memory address (and some of it's sourroundings). 
+Classical RAM lets a computer get one specific piece (sequential pack) of data from a 
+single memory address (and some of its surroundings). 
 %
 %
 
-QRAM allows a quantum computer to query a superposition of addresses in the same time. 
+QRAM allows a quantum computer to query a superposition of addresses at the same time. 
 Given an address register $A$ and a targeted data register $D$, an ideal QRAM performs the following elegant operation:
 \begin{equation}
     \sum_{i=0}^{N-1} \alpha_i \ket{i}_A \ket{0}_D \xrightarrow{\text{QRAM}} \sum_{i=0}^{N-1} \alpha_i \ket{i}_A \ket{x_i}_D
@@ -180,5 +160,6 @@ The most important thing in this design is isolation.
 Only the specific nodes on the active path are "woken up" by the system. 
 The rest of the tree remains asleep and completely isolated from environmental noise. 
 
-Because of this, accessing an array of $N$ items only activates $\mathcal{O}(\log N)$ quantum switches per query, rather than $N$. 
+Because of this, accessing an array of $N$ items only activates $\bigO(\log N)$ quantum switches per query, rather than $N$. 
 This architecture reduces the decoherence, making big data queries possible for future hardware.
+\end{comment}

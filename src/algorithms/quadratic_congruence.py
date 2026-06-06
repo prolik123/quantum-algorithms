@@ -8,28 +8,11 @@ from src.algorithms.grover.grover_optimized import GroverAlgorithmOptimized
 
 
 class NoDiscreteRootsError(Exception):
-    """
-    Custom exception raised when a quadratic congruence has no mathematical solutions
-    within the given modulo search space.
-    """
     pass
 
 
 def solve_quadratic_congruence(a: int, m: int, num_qubits: int = None,
                                shots: int = None, grover_version: str = 'optimized', simulator=None):
-    """
-    Solves the discrete root problem x^2 ≡ a (mod m) using Grover's algorithm and
-    retrieves the results. The results are chosen probability is at least half of
-    the maximal probability in the set.
-
-    :param a: The target remainder.
-    :param m: The modulo.
-    :param num_qubits: Optional. Number of qubits. If None, computed automatically based on 'm'.
-    :param shots: Optional. Number of simulation shots. If None, computed dynamically.
-    :param grover_version: The version of Grover's algorithm to use: 'manual', 'optimized', 'exact', 'fixed_point'.
-    :param simulator: Aer backend simulator.
-    :return: A list of integer solutions that are the discrete roots.
-    """
 
     try:
         results = solve_quadratic_congruence_and_get_probabilities(
@@ -52,17 +35,6 @@ def solve_quadratic_congruence(a: int, m: int, num_qubits: int = None,
 
 def solve_quadratic_congruence_and_get_probabilities(a: int, m: int, num_qubits: int = None,
         shots: int = None, grover_version: str = 'optimized', simulator = None) -> dict:
-    """
-    Solves the discrete root problem x^2 ≡ a (mod m) using Grover's algorithm.
-
-    :param a: The target remainder.
-    :param m: The modulo.
-    :param num_qubits: Optional. Number of qubits. If None, computed automatically based on 'm'.
-    :param shots: Optional. Number of simulation shots. If None, computed dynamically.
-    :param grover_version: The version of Grover's algorithm to use: 'manual', 'optimized', 'exact', 'fixed_point'.
-    :param simulator: Aer backend simulator.
-    :return: A dictionary mapping the decimal integer solutions to their measurement counts.
-    """
 
     min_num_of_qubits = (m - 1).bit_length()
 
@@ -101,9 +73,6 @@ def solve_quadratic_congruence_and_get_probabilities(a: int, m: int, num_qubits:
     return parsed_results
 
 def _generate_congruence_logic_string(a: int, m: int, num_qubits: int) -> tuple:
-    """
-    Generates a boolean logical expression for x^2 ≡ a (mod m).
-    """
     solutions = []
     search_space = 2 ** num_qubits
 
