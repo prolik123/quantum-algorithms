@@ -1,19 +1,16 @@
 import numpy as np
 from qiskit import QuantumCircuit, QuantumRegister
 from qiskit.circuit.library import QFTGate
+from src.algorithms.mod_mult_utils.mod_mult_builder import ModMultBuilder
 
-from src.algorithms.shor.shor_base import ShorsQuantumAlgorithmBase
 
+class N4ModMultBuilder(ModMultBuilder):
 
-class ShorN4Algorithm(ShorsQuantumAlgorithmBase):
-
-    def __init__(self, a, N):
-        super().__init__(a, N)
-        self.accum_reg = QuantumRegister(self.n_target, 'accum')
-        self.aux_reg = QuantumRegister(1, 'aux')
-
-    def _get_extra_registers(self):
-        return [self.accum_reg, self.aux_reg]
+    def get_extra_registers(self, num_target_qubits: int):
+        return [
+            QuantumRegister(num_target_qubits, 'accum'),
+            QuantumRegister(1, 'aux')
+        ]
 
     @staticmethod
     def _qft_add(num_qubits, constant):
@@ -66,15 +63,23 @@ class ShorN4Algorithm(ShorsQuantumAlgorithmBase):
             qc.append(mod_adder, [ctrl[0], x_reg[i]] + accum[:] + [aux[0]])
         return qc.to_gate()
 
-    def _apply_controlled_mod_mult(self, qc, i):
-        a_pow_mod = pow(self.a, 2 ** i, self.N)
+    def build_controlled_gate(self, base: int, modulus: int, power: int, num_target_qubits: int):
+        ctrl = QuantumRegister(1, 'ctrl')
+        x_reg = QuantumRegister(num_target_qubits, 'x')
+        accum_reg = QuantumRegister(num_target_qubits, 'accum')
+        aux_reg = QuantumRegister(1, 'aux')
 
-        multiplier = self._c_mod_mult(self.n_target, a_pow_mod, self.N)
-        qc.append(multiplier, [self.count_reg[i]] + self.x_reg[:] + self.accum_reg[:] + [self.aux_reg[0]])
+        sub_qc = QuantumCircuit(ctrl, x_reg, accum_reg, aux_reg, name=f"({base}^{power})mod{modulus}")
 
-        for j in range(self.n_target):
-            qc.swap(self.x_reg[j], self.accum_reg[j])
+        a_pow_mod = pow(base, power, modulus)
+        multiplier = self._c_mod_mult(num_target_qubits, a_pow_mod, modulus)
+        sub_qc.append(multiplier, [ctrl[0]] + x_reg[:] + accum_reg[:] + [aux_reg[0]])
 
-        a_inv = pow(a_pow_mod, -1, self.N)
-        inv_multiplier = self._c_mod_mult(self.n_target, a_inv, self.N).inverse()
-        qc.append(inv_multiplier, [self.count_reg[i]] + self.x_reg[:] + self.accum_reg[:] + [self.aux_reg[0]])
+        for j in range(num_target_qubits):
+            sub_qc.swap(x_reg[j], accum_reg[j])
+
+        a_inv = pow(a_pow_mod, -1, modulus)
+        inv_multiplier = self._c_mod_mult(num_target_qubits, a_inv, modulus).inverse()
+        sub_qc.append(inv_multiplier, [ctrl[0]] + x_reg[:] + accum_reg[:] + [aux_reg[0]])
+
+        return sub_qc.to_gate()

@@ -1,16 +1,14 @@
 from qiskit import QuantumCircuit, QuantumRegister
-from src.algorithms.shor.shor_base import ShorsQuantumAlgorithmBase
+from src.algorithms.mod_mult_utils.mod_mult_builder import ModMultBuilder
 
+class N3ModMultBuilder(ModMultBuilder):
 
-class ShorN3Algorithm(ShorsQuantumAlgorithmBase):
-    def __init__(self, a, N):
-        super().__init__(a, N)
-        self.accum_reg = QuantumRegister(self.n_target + 1, 'accum')
-        self.carry_reg = QuantumRegister(self.n_target + 1, 'carry')
-        self.aux_reg = QuantumRegister(1, 'aux')
-
-    def _get_extra_registers(self):
-        return [self.accum_reg, self.carry_reg, self.aux_reg]
+    def get_extra_registers(self, num_target_qubits: int):
+        return [
+            QuantumRegister(num_target_qubits + 1, 'accum'),
+            QuantumRegister(num_target_qubits + 1, 'carry'),
+            QuantumRegister(1, 'aux')
+        ]
 
     @classmethod
     def _rca_add_constant(cls, num_qubits, constant):
@@ -37,13 +35,9 @@ class ShorN3Algorithm(ShorsQuantumAlgorithmBase):
         sub_a = cls._rca_add_constant(num_qubits, -a).control(1)
 
         qc.append(add_a, [ctrl[0]] + target[:] + carry[:])
-
         qc.append(sub_N, target[:] + carry[:])
-
         qc.cx(target[-1], aux[0])
-
         qc.append(add_N, [aux[0]] + target[:] + carry[:])
-
         qc.append(sub_a, [ctrl[0]] + target[:] + carry[:])
         qc.x(target[-1])
         qc.cx(target[-1], aux[0])
@@ -56,7 +50,6 @@ class ShorN3Algorithm(ShorsQuantumAlgorithmBase):
     def _c_mod_mult(cls, num_qubits, a, N):
         ctrl = QuantumRegister(1, 'ctrl')
         x_reg = QuantumRegister(num_qubits, 'x')
-
         accum = QuantumRegister(num_qubits + 1, 'accum')
         carry = QuantumRegister(num_qubits + 1, 'carry')
         aux = QuantumRegister(1, 'aux')
@@ -70,17 +63,24 @@ class ShorN3Algorithm(ShorsQuantumAlgorithmBase):
 
         return qc.to_gate()
 
-    def _apply_controlled_mod_mult(self, qc, i):
-        a_pow_mod = pow(self.a, 2 ** i, self.N)
+    def build_controlled_gate(self, base: int, modulus: int, power: int, num_target_qubits: int):
+        ctrl = QuantumRegister(1, 'ctrl')
+        x_reg = QuantumRegister(num_target_qubits, 'x')
+        accum_reg = QuantumRegister(num_target_qubits + 1, 'accum')
+        carry_reg = QuantumRegister(num_target_qubits + 1, 'carry')
+        aux_reg = QuantumRegister(1, 'aux')
 
-        multiplier = self._c_mod_mult(self.n_target, a_pow_mod, self.N)
-        qc.append(multiplier,
-                  [self.count_reg[i]] + self.x_reg[:] + self.accum_reg[:] + self.carry_reg[:] + [self.aux_reg[0]])
+        sub_qc = QuantumCircuit(ctrl, x_reg, accum_reg, carry_reg, aux_reg, name=f"({base}^{power})mod{modulus}")
 
-        for j in range(self.n_target):
-            qc.cswap(self.count_reg[i], self.x_reg[j], self.accum_reg[j])
+        a_pow_mod = pow(base, power, modulus)
+        multiplier = self._c_mod_mult(num_target_qubits, a_pow_mod, modulus)
+        sub_qc.append(multiplier, [ctrl[0]] + x_reg[:] + accum_reg[:] + carry_reg[:] + [aux_reg[0]])
 
-        a_inv = pow(a_pow_mod, -1, self.N)
-        inv_multiplier = self._c_mod_mult(self.n_target, a_inv, self.N).inverse()
-        qc.append(inv_multiplier,
-                  [self.count_reg[i]] + self.x_reg[:] + self.accum_reg[:] + self.carry_reg[:] + [self.aux_reg[0]])
+        for j in range(num_target_qubits):
+            sub_qc.cswap(ctrl[0], x_reg[j], accum_reg[j])
+
+        a_inv = pow(a_pow_mod, -1, modulus)
+        inv_multiplier = self._c_mod_mult(num_target_qubits, a_inv, modulus).inverse()
+        sub_qc.append(inv_multiplier, [ctrl[0]] + x_reg[:] + accum_reg[:] + carry_reg[:] + [aux_reg[0]])
+
+        return sub_qc.to_gate()

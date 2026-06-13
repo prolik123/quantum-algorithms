@@ -7,11 +7,9 @@ from src.algorithms.grover.grover_optimized import GroverAlgorithmOptimized
 
 if __name__ == "__main__":
 
-    # Define the oracle to search for '101'
     logical_expression = '(x0 & ~x1 & x2)'
     oracle = PhaseOracleGate(logical_expression)
 
-    # Initialize the local simulator (passed via Dependency Injection now)
     simulator = Aer.get_backend('qasm_simulator')
 
     print("--- Testing Optimized Version ---")

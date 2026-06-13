@@ -1,0 +1,142 @@
+\subsection{Implementation of the Quantum Discrete Logarithm}
+
+The implementation of the discrete logarithm algorithm is separated into two parts the quantum circuit generation (realised as a class) and 
+the classical execution flow that will call it. It also shares the modular multiplier strategy pattern, 
+which was introduced in Shor's algorithm implementaion, 
+allowing us to use different arithmetic architectures without modifying the core logic.
+
+\subsubsection{Quantum Circuit Construction}
+
+The \texttt{DiscreteLogAlgorithm} class handles the quantum registers and gates. 
+It uses the provided \texttt{ModMultBuilder} to append the required controlled operations and returns the circut that was more precisely 
+described in theoretical sections.
+
+\newpage
+\begin{lstlisting}[
+    language=Python, 
+    title={Implementation of the Quantum Circuit Builder for Discrete Logarithm.}, 
+    label={lst:discrete_log_builder},              
+    basicstyle=\ttfamily\small,    
+    backgroundcolor=\color{gray!5},
+    frame=single, 
+    rulecolor=\color{gray!40},     
+    framesep=5pt,                 
+    numbers=left, 
+    numberstyle=\tiny\color{gray}, 
+    numbersep=10pt,                
+    commentstyle=\color{green!50!black}\itshape, 
+    keywordstyle=\color{blue}\bfseries, 
+    stringstyle=\color{red!80!black},
+    showstringspaces=false,
+    breaklines=true,
+    aboveskip=1.5em,              
+    belowskip=1.5em                
+]
+class DiscreteLogAlgorithm:
+    def __init__(self, g: int, y: int, p: int, mult_builder: ModMultBuilder):
+        self.g, self.y, self.p = g, y, p
+        self.mult_builder = mult_builder
+        self.r = p - 1
+        self.n_target = math.ceil(math.log2(self.p))
+        self.n_control = math.ceil(math.log2(self.r)) + 2
+        self.reg_a = QuantumRegister(self.n_control, 'a')
+        self.reg_b = QuantumRegister(self.n_control, 'b')
+        self.reg_x = QuantumRegister(self.n_target, 'x')
+        self.cr_a = ClassicalRegister(self.n_control, 'meas_a')
+        self.cr_b = ClassicalRegister(self.n_control, 'meas_b')
+
+    def build_circuit(self) -> QuantumCircuit:
+        extra_regs = self.mult_builder.get_extra_registers(self.n_target)
+        qc = QuantumCircuit(self.reg_a, self.reg_b, self.reg_x, *extra_regs, self.cr_a, self.cr_b)
+        qc.h(self.reg_a)
+        qc.h(self.reg_b)
+        qc.x(self.reg_x[0])
+
+        for i in range(self.n_control):
+            mult_gate = self.mult_builder.build_controlled_gate(self.g, self.p, 2 ** i, self.n_target)
+            qubits_to_attach = [self.reg_a[i]] + self.reg_x[:]
+            for reg in extra_regs:
+                qubits_to_attach += reg[:]
+            qc.append(mult_gate, qubits_to_attach)
+
+        y_inv = pow(self.y, -1, self.p)
+        for i in range(self.n_control):
+            mult_gate = self.mult_builder.build_controlled_gate(y_inv, self.p, 2 ** i, self.n_target)
+            qubits_to_attach = [self.reg_b[i]] + self.reg_x[:]
+            for reg in extra_regs:
+                qubits_to_attach += reg[:]
+            qc.append(mult_gate, qubits_to_attach)
+
+        qc.append(QFTGate(self.n_control).inverse(), self.reg_a)
+        qc.append(QFTGate(self.n_control).inverse(), self.reg_b)
+        qc.measure(self.reg_a, self.cr_a)
+        qc.measure(self.reg_b, self.cr_b)
+        return qc
+\end{lstlisting}
+
+\subsubsection{Classical Wrapper and Post-Processing}
+
+The \texttt{solve\_discrete\_log} function orchestrates the simulation and follows the pseudocode shown in the theoretical part of the 
+dicrete log quantum algorithm. The implemenation of it will look as follows:
+
+\newpage
+\begin{lstlisting}[
+    language=Python, 
+    title={Classical control flow and Diophantine post-processing.}, 
+    label={lst:discrete_log_wrapper},              
+    basicstyle=\ttfamily\small,    
+    backgroundcolor=\color{gray!5},
+    frame=single, 
+    rulecolor=\color{gray!40},     
+    framesep=5pt,                 
+    numbers=left, 
+    numberstyle=\tiny\color{gray}, 
+    numbersep=10pt,                
+    commentstyle=\color{green!50!black}\itshape, 
+    keywordstyle=\color{blue}\bfseries, 
+    stringstyle=\color{red!80!black},
+    showstringspaces=false,
+    breaklines=true,
+    aboveskip=1.5em,              
+    belowskip=1.5em                
+]
+def solve_discrete_log(g, y, p, mod_builder) -> int:
+
+    # ... ( builder initialization omitted for brevity ) ...
+    for _ in range(max_attempts):
+        algorithm = DiscreteLogAlgorithm(g, y, p, mod_builder)
+        qc = algorithm.build_circuit()
+        compiled_qc = transpile(qc, simulator)
+        job = simulator.run(compiled_qc, shots=shots)
+        counts = job.result().get_counts()
+
+        r = p - 1
+        N_pow = 2 ** algorithm.n_control
+        meas_b_str, meas_a_str = (max(counts, key=counts.get)).split()
+        c1, c2 = int(meas_a_str, 2), int(meas_b_str, 2)
+        k1 = round((c1 * r) / N_pow) % r
+        k2 = round((c2 * r) / N_pow) % r
+        if k1 == 0:
+            continue
+
+        target = (-k2) % r
+        g_gcd = math.gcd(k1, r)
+        if target % g_gcd != 0:
+            continue
+
+        k1_prime = k1 // g_gcd
+        target_prime = target // g_gcd
+        r_prime = r // g_gcd
+
+        try:
+            k1_inv = pow(k1_prime, -1, r_prime)
+        except ValueError:
+            continue
+
+        base_x = (target_prime * k1_inv) % r_prime
+        for i in range(g_gcd):
+            if pow(g, base_x + i * r_prime, p) == y:
+                return x_candidate
+
+    return None
+\end{lstlisting}

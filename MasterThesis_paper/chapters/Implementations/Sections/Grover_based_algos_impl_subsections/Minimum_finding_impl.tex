@@ -1,10 +1,8 @@
 \subsection{Implementation of Quantum Minimum Finding}
 
-The implementation of the quantum minimum finding algorithm our target condition is dynamic. 
-Diffusionue to the fact that the pivot element is updated whenever a smaller value is found, 
+Due to the fact that the pivot element is updated whenever a smaller value is found, 
 the search oracle (black box) must be constructed again accordingly after each successful iteration. 
-In our Qiskit implementation, 
-this requires a function to generate a logical phase oracle based on the current threshold.
+In our Qiskit implementation, this requires a function to generate a logical phase oracle based on the current threshold.
 
 \bigskip
 The code below shows how to construct such an oracle. 
