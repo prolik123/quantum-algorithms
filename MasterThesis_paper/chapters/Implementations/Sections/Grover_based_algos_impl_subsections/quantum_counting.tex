@@ -95,17 +95,14 @@ def quantum_counting(oracle: PhaseOracleGate, num_qubits: int, shots: int = 1024
 
     N = 2 ** num_qubits
     
-    # Phase 1: Bounded Rough Estimation
     m_estimate = math.ceil(num_qubits / 2) + 1
     M_rough = _quantum_counting_core(oracle, num_qubits, m_estimate, shots)
 
-    # Boundary evaluations
     if M_rough <= 0.5:
         return 0
     if M_rough >= N - 0.5:
         return N
 
-    # Phase 2: Precision Calculation
     required_precision = 4 * math.pi * math.sqrt(M_rough * (N - M_rough))
     m_exact = math.ceil(math.log2(required_precision))
 

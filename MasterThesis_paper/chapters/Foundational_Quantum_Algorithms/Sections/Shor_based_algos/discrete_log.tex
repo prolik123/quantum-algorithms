@@ -1,4 +1,4 @@
-\subsection{The Quantum Discrete Logarithm Algorithm}
+\subsection{Quantum Discrete Logarithm Algorithm}
 \label{sec:discrete_log}
 
 \begin{problem} [Discrete Logarithm Problem]
@@ -197,11 +197,10 @@ we can note that the total complexity will be the same as Shor's algorithm.
 \caption{Quantum Discrete Logarithm Algorithm}\label{alg:quantum_discrete_log}
 \begin{small}
 \begin{algorithmic}[1]
+\setlength{\itemsep}{0.5em}
 \State \textbf{Input:} A prime $p$, generator $g$, target element $y$, and maximum attempts $k$.
 \State \textbf{Output:} An integer $x$ such that $g^x \equiv y \pmod p$, or failure.
-\State Initialize $r \leftarrow p - 1$
-\State Initialize $n \leftarrow \lceil \log_2 p \rceil$
-\State Initialize $attempt \leftarrow 1$
+\State Initialize $r \leftarrow p - 1$, $n \leftarrow \lceil \log_2 p \rceil$, $attempt \leftarrow 1$
 
 \While{$attempt \le k$}
     \State Initialize control registers $A$, $B$ and a target register $X$.
@@ -211,16 +210,14 @@ we can note that the total complexity will be the same as Shor's algorithm.
     \State Apply $QFT^\dagger$ to registers $A$, $B$.
     \State Measure registers $A$, $B$ obtaining $c_1$ and $c_2$.
 
-    \State $k_1 \leftarrow \lfloor \frac{c_1 \cdot r}{2^n} \rceil \bmod r$
-    \State $k_2 \leftarrow \lfloor \frac{c_2 \cdot r}{2^n} \rceil \bmod r$
+    \State $k_1 \leftarrow \lfloor \frac{c_1 \cdot r}{2^n} \rceil \bmod r$, $k_2 \leftarrow \lfloor \frac{c_2 \cdot r}{2^n} \rceil \bmod r$
     
     \If{$k_1 = 0$} 
         \State $attempt \leftarrow attempt + 1$
         \State \textbf{continue}
     \EndIf
 
-    \State Calculate target congruence: $t \leftarrow -k_2 \bmod r$
-    \State Compute greatest common divisor: $d \leftarrow \gcd(k_1, r)$
+    \State Calculate target congruence and gcd: $t \leftarrow -k_2 \bmod r$, $d \leftarrow \gcd(k_1, r)$
 
     \If{$t \bmod d \neq 0$}
         \State $attempt \leftarrow attempt + 1$ 

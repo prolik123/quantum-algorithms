@@ -79,7 +79,7 @@ class DiscreteLogAlgorithm:
 The \texttt{solve\_discrete\_log} function orchestrates the simulation and follows the pseudocode shown in the theoretical part of the 
 dicrete log quantum algorithm. The implemenation of it will look as follows:
 
-\newpage
+% \newpage
 \begin{lstlisting}[
     language=Python, 
     title={Classical control flow and Diophantine post-processing.}, 
@@ -101,8 +101,6 @@ dicrete log quantum algorithm. The implemenation of it will look as follows:
     belowskip=1.5em                
 ]
 def solve_discrete_log(g, y, p, mod_builder) -> int:
-
-    # ... ( builder initialization omitted for brevity ) ...
     for _ in range(max_attempts):
         algorithm = DiscreteLogAlgorithm(g, y, p, mod_builder)
         qc = algorithm.build_circuit()

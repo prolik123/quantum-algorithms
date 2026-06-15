@@ -37,11 +37,12 @@ If after the set amount of attempts (the work's suggets $\bigO(3 \log n)$ attemp
 we treat it as a composite number (e.g for $1729$ (Carmichael number), 
 the only option to finish algorithm before reaching the maximum number of attempts is to guess it factor and check the $\gcd$).
 
-\newpage
+% \newpage
 \begin{algorithm}[htbp]
 \caption{Quantum Primality Test (Donis-Vela \& Garcia-Escartin)}\label{alg:quantum_primality}
 \begin{small}
 \begin{algorithmic}[1]
+\setlength{\itemsep}{0.5em}
 \State \textbf{Input:} An integer $N$ to test, and a maximum number of attempts $k$.
 \State \textbf{Output:} True if $N$ is prime, False if $N$ is composite.
 
