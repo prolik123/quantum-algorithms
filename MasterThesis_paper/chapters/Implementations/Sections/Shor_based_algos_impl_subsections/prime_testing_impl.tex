@@ -1,0 +1,76 @@
+\subsection{Implementation of Quantum Primality Testing}
+
+The implementation of the quantum primality test reuses the quantum part of Shor's algorithm introduced in Section \ref{sec:shors_implementation}. 
+Both algorithms rely on finding the period of a modular exponentiation function, so we use already implemented 
+\texttt{ShorFactoringAlgorithm} class along with the \texttt{ModMultBuilder} to construct the quantum circuit.
+
+The algorithm begins by filtering out basic edge cases, such as even numbers and values less than $2$. 
+It then enters a loop bounded by the maximum number of attempts parameter $k$. 
+In each iteration, we randomly choose a $a$ and checked for non trivial common factors with $N$. 
+If no common factor is found, the algorithm computes $a^{(N-1)/2} \pmod N$ and checks Euler's criterion as descirbed in Section \ref{sec:prime_testing}. 
+If the criterion is met we proceed to checking if our $a$ is a primitive root, using order finding algorithm, by checking if the order $r = N - 1$.
+The implementation in Qiskit is shown below:
+%
+%
+
+
+\newpage
+\begin{lstlisting}[
+    language=Python, 
+    title={Implementation of the Donis-Vela and Garcia-Escartin Quantum Primality Test.}, 
+    label={lst:prime_impl},              
+    basicstyle=\ttfamily\small,    
+    backgroundcolor=\color{gray!5},
+    frame=single, 
+    rulecolor=\color{gray!40},     
+    framesep=5pt,                
+    numbers=left, 
+    numberstyle=\tiny\color{gray}, 
+    numbersep=10pt,                
+    commentstyle=\color{green!50!black}\itshape, 
+    keywordstyle=\color{blue}\bfseries, 
+    stringstyle=\color{red!80!black},
+    showstringspaces=false,
+    breaklines=true,
+    aboveskip=1.5em,              
+    belowskip=1.5em                
+]
+def is_prime(N: int, mod_builder: ModMultBuilder, shots: int = 1024, max_attempts: int = 3) -> bool:
+
+    # ... ( trivial edge case checks omitted ) ...
+    attempt = 1
+    while attempt <= max_attempts:
+        a = random.randint(2, N - 1)
+        if math.gcd(a, N) > 1:
+            return False
+
+        euler_val = pow(a, (N - 1) // 2, N)
+        if euler_val not in (1, N - 1):
+            return False
+        elif euler_val == 1:
+            attempt += 1
+            continue
+        elif euler_val == N - 1:
+
+            qc = ShorFactoringAlgorithm(a, N, mod_builder).build_circuit()
+            job = simulator.run(transpile(qc, simulator), shots=shots)
+            counts = job.result().get_counts()
+
+            bitstring = max(counts, key=counts.get)
+            measured_str = bitstring.split()[0] if ' ' in bitstring else bitstring
+            decimal = int(measured_str, 2)
+            if decimal == 0:
+                attempt += 1
+                continue
+
+            phase = decimal / (2 ** (2 * math.ceil(math.log2(N))))
+            r = Fraction(phase).limit_denominator(N).denominator
+
+            if r is not None and pow(a, r, N) == 1:
+                if r == N - 1:
+                    return True
+        
+        attempt += 1
+
+    return False
+\end{lstlisting}

@@ -1,46 +1,40 @@
 \subsection{Finding the Minimum}
-%
-%
 
-The unstructured search problem addressed by the Grover's algorithm assumes that we are looking for a specific target element.
-In practical applications, we often need to find an optimal element, such as the minimum value of some set.
+The unstructured search problem addressed by Grover's algorithm assumes that we are looking for a specific target element. 
+In practical applications, we often need to find an optimal element, 
+such as the minimum value of a given set. 
 Dürr and Høyer \cite{durr1996quantum} introduced an algorithm that utilizes Grover's search to find the minimum element in an unsorted list.
-%
-%
 
-Let $T$ be an unsorted array of $N$ distinct items.
-The algorithm uses Grover's search in iteration to find an index, which correspond to the value that is strictly smaller than a current known minimum.
-We keep a current index $y$ (pivot), at first chosen randomly and then construct a oracle $U_f$ that evaluates the condition $f(x) = 1$ if $T[x] < T[y]$, 
-and $0$ otherwise. Based on that we try to find 
-%
-%
+\subsubsection{Algorithm Idea}
 
-Because the number of items smaller than $T[y]$ is unknown and changes between iterations, applying the standard Grover's algorithm with a 
-fixed number of iterations would lead to the overshooting effect. 
-Also, using a Fixed Point Search in here at every step would increase the overall final complexity by a logarithmic factor, which leads 
-to a little different approach.
-%
-%
+Let $T$ be an unsorted array of $N$ distinct items. 
+The algorithm uses Grover's search in iteration to find an index corresponding to a value that is strictly smaller than a currently known minimum. 
+We keep a current index $y$ (the pivot), chosen at random, and construct an oracle $U_f$ that evaluates the condition $f(x) = 1$ if $T[x] < T[y]$, 
+and $0$ otherwise. Based on that we want to make the pivot, such the oracle will return $0$ for all elements. 
 
-To make it optimal scaling, the algorithm relies on the quantum search variant introduced by Boyer et al. \cite{boyer1998tight}. 
-This variant initializes an number of Grover's iterations upper bound $m = 1$, 
-assuming that at the start of the algorithm the number of solutions $M$ is large. 
-The number of applied Grover iterations is chosen uniformly at random from the interval $[0, m]$. 
-If we measure an element smaller than $T[y]$, the pivot is updated and $m$ resets. 
-If we fail to find a smaller $y$, it means that $M$ is smaller than assumed and the required number of iterations should be larger. 
-The upper bound $m$ is then multiplied by a constant factor, defined as $\frac{6}{5}$, to make it an exponential search. 
-%
-%
+Because the number of items smaller than $T[y]$ is unknown and changes between iterations, 
+applying the standard Grover's algorithm with a fixed number of iterations would lead to the overshooting effect. 
+On the other hand, using a Fixed Point Search at every step would increase the overall final complexity by a logarithmic factor, 
+so we will use a different approach.
 
-The autors in the work intoduce also a global iteration limit, 
-bounding the total number of Grover iterations required across the entire execution and returning the proper result with sufficinet probability, 
-the algorithm terminates and returns the current minimum as we hit the global threshold of iterations.
-%
-%
-% if needed ofc
+To maintain optimal complexity, the algorithm relies on the quantum search variant for an unknown number of solutions introduced by Boyer et al. \cite{boyer1998tight}. 
+This variant initializes an iteration upper bound $m = 1$, assuming that at the start of the algorithm, 
+the number of solutions $M$ (elements smaller than $T[y]$) is large. 
+The number of applied Grover iterations is chosen uniformly at random from the integer interval $[0, m]$. 
+
+If the measurement yields an element smaller than $T[y]$, the pivot is updated, and the bound $m$ is reset to $1$. 
+If the measurement fails to find a smaller element, it indicates that $M$ is smaller than assumed, and the required number of iterations should be larger. 
+The upper bound $m$ is then multiplied by a constant factor, defined as $\frac{6}{5}$, making it an exponential search.
+
+The authors also introduce a global iteration limit. 
+This limit bounds the total number of Grover iterations executed across the entire algorithm. 
+Once the global threshold of iterations is reached, the algorithm terminates and returns the current minimum. 
+This threshold guarantees that the correct minimum is found with a probability of at least $1/2$.
+
 \newpage
 \begin{algorithm}[htbp]
 \caption{Quantum Minimum Finding Algorithm (Dürr \& Høyer)}\label{alg:grover_min_pure}
+\begin{small}
 \begin{algorithmic}[1]
 \setlength{\itemsep}{0.5em}
 \State \textbf{Input:} An array $T$ of $N$ elements.
@@ -73,52 +67,47 @@ the algorithm terminates and returns the current minimum as we hit the global th
 
 \State \Return $y$
 \end{algorithmic}
+\end{small}
 \end{algorithm}
 
-\bigskip
-To calculate the time complexity of this algorithm, as also understand the global threshold of iterations, 
-we must analyse the expected number of total iterations to find the minimum. 
-Let assign the elements a ranks they would have if they would be sorted, the rank would be from $1$ (the minimum) to $N$ (the maximum). 
-If the current minimum has rank $r$, there are exactly $r - 1$ elements smaller than it. 
-When the algorithm searches for a new smaller element, the uniform superposition ensures it picks one of these $r - 1$ elements 
-uniformly at random, so the expected rank of the new element is $\frac{r}{2}$.
-%
-%
+\subsubsection{Complexity Analysis}
 
-\bigskip
-The number of Grover iterations required to find one of the $r - 1$ solutions in $N$ elements list is proportional to $\sqrt{\frac{N}{r-1}}$. 
-Since the rank is cut by half on average at each step, the number of required iterations grows as the target space shrinks. 
-That means that if we would look at the sequence of expected number of iterations at each query, it will look like:
-$$1, \sqrt{2}, 2, \dots, \sqrt{N}$$ 
-So the total expected number of iterations $Q$ is the sum of these steps:
+To calculate the time complexity of this algorithm and to understand the global threshold of iterations, 
+we must analyze the expected number of iterations required to find the minimum. 
+
+Let assign each element a rank it would hold if the array were sorted, from $1$ (the minimum) to $N$ (the maximum). 
+If the current pivot has rank $r$, there are exactly $r - 1$ elements smaller than it. When the algorithm searches for a new smaller element, 
+the uniform superposition ensures it picks one of these $r - 1$ elements uniformly at random, so the expected rank of the new pivot is $\frac{r}{2}$.
+
+The number of Grover iterations required to find one of $r - 1$ solutions among $N$ elements is proportional to $\sqrt{\frac{N}{r - 1}}$. 
+Because the rank is cut in half on average at each successful step, the number of required iterations grows as the target space shrinks. 
+If we trace the sequence of the expected number of iterations at each pivot update, it progresses as follows:
+$$1, \sqrt{2}, 2, \dots, \sqrt{N/2}, \sqrt{N}$$ 
+So the total expected number of iterations $Q$ is the sum of these steps. 
+Modeling the rank halving over $\log_2 N$ steps, we get:
+
 \bigskip
 \begin{equation}
-    Q \approx \sum_{j=0}^{\log_2 N} \sqrt{\frac{N}{N/2^j}} = \sum_{j=0}^{\log_2 N} (\sqrt{2})^j
+    Q \propto \sum_{j=0}^{\log_2 N} \sqrt{\frac{N}{2^j}}
 \end{equation}
 \bigskip
-%
-%
 
-After factoring out the $\sqrt{N}$ and reversing the index to sum from the most iteration consuming step downwards, 
-this can be written as a geometric series:
+By factoring out $\sqrt{N}$, this can be rewritten as a geometric series:
+
 \bigskip
 \begin{equation}
-    Q \approx \sqrt{N} \sum_{i=0}^{\log_2 N} \left(\frac{1}{\sqrt{2}}\right)^i
+    Q \propto \sqrt{N} \sum_{j=0}^{\log_2 N} \left(\frac{1}{\sqrt{2}}\right)^j
 \end{equation}
-which converges to $\bigO(\sqrt{N})$.
 \bigskip
-%
-%
 
-Dürr and Høyer proved that the exact expected total number of iterations is bounded by $\frac{45}{2}\sqrt{N} + \bigO(\log^2 N)$. 
-This bound corresponds to the global cutoff threshold of $22.5\sqrt{N} + 1.4\log_2^2(N)$ used in the algorithm.
-%
-%
+Because the sum of this geometric series is a constant bounded from above by $\frac{1}{1 - 1/\sqrt{2}} \approx 3.41$, 
+the total sum converges to $\bigO(\sqrt{N})$.
 
-\bigskip
-While the number of iterations is bound by $\bigO(\sqrt{N})$, we know from the previous section that the number of elementary gates required to 
-synthesis single Grover iteration is $\bigO(\log_2 N + T_f)$, where $T_f$ is the number of gates that the $U_f$ is constructed from. 
-Due to that the total number of elementary gates used in the algorithm evaluates to $\bigO(\sqrt{N} (\log_2 N + T_f))$, 
-which is the same as performing a single worst case Grover search.
-%
-%
+It was proven, that the expected number of iterations is bounded by $\frac{45}{2}\sqrt{N} + \bigO(\log^2 N)$. 
+This bound corresponds to the global cutoff threshold of $22.5\sqrt{N} + 1.4\log_2^2(N)$ utilized in Algorithm \ref{alg:grover_min_pure}.
+
+While the number of iterations is bounded by $\bigO(\sqrt{N})$, 
+we know from previous sections that the number of elementary gates required to synthesize a single Grover iteration scales as $\bigO(\log_2 N + T_f)$, 
+where $T_f$ is the number of gates of oracle $U_f$. 
+Due to that, the total number of elementary gates used in the algorithm evaluates to $\bigO(\sqrt{N} (\log_2 N + T_f))$, 
+which is the same as performing a single, worst case Grover search.

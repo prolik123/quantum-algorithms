@@ -81,6 +81,7 @@ The base idea can be summarized as follows:
 
 \begin{algorithm}[htbp]
     \caption{Shor's Factoring Algorithm}\label{alg:shors}
+    \begin{small}
     \begin{algorithmic}[1]
         \setlength{\itemsep}{0.5em}
         \State \textbf{Input:} A composite integer $N$ to be factored.
@@ -94,6 +95,7 @@ The base idea can be summarized as follows:
         \State If $a^{r/2} \equiv -1 \pmod{N}$, go back to step 2 and choose a different $a$.
         \State Compute the factors $p = \gcd(a^{r/2} - 1 \bmod N, N)$ and $q = \gcd(a^{r/2} + 1 \bmod N, N)$. Return $p$ and $q$. 
     \end{algorithmic}
+    \end{small}
 \end{algorithm}
 %
 %

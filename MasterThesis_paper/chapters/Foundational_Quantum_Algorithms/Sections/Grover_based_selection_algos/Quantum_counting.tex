@@ -1,17 +1,16 @@
 \subsection{Quantum Counting}
-
-TALK ABOUT IT!
+\label{sec:quantum_counting}
 
 \begin{problem}[Quantum Counting]
-    Given boolean function $f: \{0, 1\}^n \to \{0, 1\}$ (oracle), 
-    determine the exact number of solutions $M$ for which $f(x) = 1$ within a search space of size $N = 2^n$.
+    Given a boolean function $f: \{0, 1\}^n \to \{0, 1\}$ (oracle $U_f$), 
+    determine the number of elements $M$ such that $f(x) = 1$ within a search space of size $N = 2^n$ \cite{brassard1998quantum}. 
 \end{problem}
 
 \subsubsection{Eigenvalues of the Grover Operator}
 
-The idea of Quantum Counting depends on the eigenvalues of the Grover operator $\mathcal{G} = U_s U_f$. 
-As shown in Section \ref{sec:grover}, $\mathcal{G}$ acts as a rotation by an angle $2\theta$. 
-This rotation happens between the target states $\ket{A}$ and the non target states $\ket{B}$. 
+The idea of Quantum Counting relies on the phase information within the eigenvalues of the Grover iteration operator $\mathcal{G} = U_s U_f$. 
+As previously mentioned in Section \ref{sec:grover}, $\mathcal{G}$ acts as a rotation by an angle $2\theta$ in two dimensional subspace spanned by 
+the uniform superpositions of states $\ket{A}$ satisfying the oracle and states $\ket{B}$, which do not satisfy the oracle condition. 
 The rotation angle $\theta$ is defined by the relation:
 
 \bigskip
@@ -20,8 +19,7 @@ The rotation angle $\theta$ is defined by the relation:
 \end{equation}
 \bigskip
 
-During this rotation, the matrix form of $\mathcal{G}$ is:
-
+The matrix representation of the operator $\mathcal{G}$ can be expressed as:
 \bigskip
 \begin{equation}
     \mathcal{G} = \begin{pmatrix} 
@@ -31,8 +29,7 @@ During this rotation, the matrix form of $\mathcal{G}$ is:
 \end{equation}
 \bigskip
 
-The eigenvectors of this matrix are $\ket{\psi_{\pm}}$, with eigenvalues $e^{\pm i 2\theta}$. 
-Therefore, applying $\mathcal{G}$ to these states creates a phase shift based on the angle $\theta$:
+The eigenvectors of the transformation matrix are $\ket{\psi_{\pm}}$ and they corresponds to the eigenvalues $e^{\pm i 2\theta}$.
 
 \bigskip
 \begin{equation}
@@ -40,9 +37,9 @@ Therefore, applying $\mathcal{G}$ to these states creates a phase shift based on
 \end{equation}
 \bigskip
 
-The initial state $\ket{s}$, created by the Hadamard gates, is a combination of these two eigenvectors. 
-Because the eigenvalues contain the angle $\theta$, finding this phase lets us calculate the number of solutions. 
-This is done using the formula:
+The initial state of the target register, $\ket{s} = H^{\otimes n}\ket{0}^{\otimes n}$, can be expressed as a linear combination of these two eigenvectors. 
+As the resulting eigenvalues hold the information about the parameter $\theta$, the Quantum Phase Estimation (QPE) 
+algorithm can be used to obtain the phase and we can use it further to compute of the number of solutions:
 
 \bigskip
 \begin{equation}
@@ -50,68 +47,76 @@ This is done using the formula:
 \end{equation}
 \bigskip
 
-\subsubsection{Algorithm Structure}
+\subsubsection{Adaptive Algorithm Structure}
 
-To find the phase $\theta$, the algorithm uses on two quantum registers. 
-The first one is an evaluation register containing $t$ qubits, initialized to $\ket{0}^{\otimes t}$. 
-The second one is a target register containing $n$ qubits, initialized to the uniform superposition $\ket{s}$, where $N = 2^n$. 
-The execution follows the standard QPE framework:
+To minimize circuit depth and keep the optinal execution complexity, we use adaptive approach. 
+The main algorithm executes an initial pass of QPE using a register with minimal width and based on that create a boundary condition that will be used to set 
+the width of the register in the second pass for the proper accuracy.
 
-% if needed ofc
-\newpage
 \begin{algorithm}[htbp]
-\caption{Quantum Counting Algorithm}\label{alg:quantum_counting}
+\caption{Adaptive Two-Pass Quantum Counting}\label{alg:adaptive_quantum_counting}
+\begin{small}
 \begin{algorithmic}[1]
-\setlength{\itemsep}{0.5em}
-\State \textbf{Input:} An oracle $U_f$ evaluating $f(x)$, and a precision parameter $t$.
-\State \textbf{Output:} An integer $y$ used to compute the exact number of solutions $M$.
-\State Initialize the first register (evaluation) to the base state: $\ket{\psi_1} = \ket{0}^{\otimes t}$
-\State Initialize the second register (target) to a uniform superposition: $\ket{\psi_2} = \ket{s}$
-\State Apply the Hadamard gate $H^{\otimes t}$ to the first register to create a uniform superposition:
-       \Statex \qquad $\ket{\psi_1} = \frac{1}{\sqrt{2^t}} \sum_{x=0}^{2^t-1} \ket{x}$
-\For{$j = 0$ to $t-1$}
-    \State Apply controlled $\mathcal{G}^{2^j}$, with $j$-th qubit of the first register as control.
-\EndFor
-\State Apply ($QFT^\dagger$) to the first register.
-\State Measure the first register to obtain the integer $y$.
+\State \textbf{Input:} Oracle $U_f$, search space size $n$.
+\State \textbf{Output:} $M$, the number of solutions.
+\State Let $N = 2^n$ be the size of the search space.
+\State Define rough register size estimation: $m_{\text{estimate}} = \lceil \frac{n}{2} \rceil + 1$.
+\State Execute rough estimation: $M_{\text{rough}} = \texttt{quantum\_counting\_core}(U_f, n, m_{\text{estimate}})$.
+\If{$\text{round}(M_{\text{rough}}) in [0, N]$} 
+    \State \Return $\text{round}(M_{\text{rough}})$
+\EndIf
+\State Compute the bound: $\Delta = 4 \pi \sqrt{M_{\text{rough}}(N - M_{\text{rough}})}$.
+\State Define required register size: $m_{\text{exact}} = \lceil \log_2(\Delta) \rceil$.
+\If{$m_{\text{exact}} \le m_{\text{estimate}}$}
+    \State \Return $\text{round}(M_{\text{rough}})$
+\Else
+    \State $M_{\text{exact}} = \texttt{quantum\_counting\_core}(U_f, n, m_{\text{exact}})$.
+    \State \Return $\text{round}(M_{\text{exact}})$
+\EndIf
 \end{algorithmic}
+\end{small}
 \end{algorithm}
-\subsubsection{Accuracy and Complexity}
-%
-%
-The obtained valuie $y$ is the estimation of the phase such that $\tilde{\theta} = \frac{y \pi}{2^t}$. 
-Using this we may calculate the number of solutions as follows:
+
+The function $\text{ quantum\textunderscore counting\textunderscore core}$ executes a standard QPE using 
+an evaluation register with $m$ qubits and a target state register with $n$ qubits.
+
+\begin{algorithm}[htbp]
+\caption{Quantum Counting (\texttt{quantum\_counting\_core})}\label{alg:quantum_counting_core}
+\begin{small}
+\begin{algorithmic}[1]
+    \State \textbf{Input:} Oracle $U_f$, target register size $n$, evaluation register size $m$.
+    \State \textbf{Output:} An estimated number of solution $\tilde{M} \in \mathbb{R}$.
+    \State Let $N = 2^n$ be the total size of the search space. 
+    \State Initialize evaluation register to $\ket{\psi_1} = \ket{0}^{\otimes m}$ and target register to $\ket{\psi_2} = \ket{0}^{\otimes n}$.
+    \State Apply Hadamard gates to all qubits to prepare superpositions: 
+    \State $\ket{\psi_1}\ket{\psi_2} \mapsto H^{\otimes m}\ket{0}^{\otimes m} \otimes H^{\otimes n}\ket{0}^{\otimes n}$
+    \For{$j = 0$ to $m-1$}
+        \State Apply $2^j$ controlled Grover iterations ($\mathcal{C}\text{-}\mathcal{G}^{2^j}$) to the target register $\ket{\psi_2}$, controlled by the qubit $\ket{\psi_1}_j$.
+    \EndFor
+    \State Apply $\text{QFT}^\dagger$ to the evaluation register.
+    \State Measure the evaluation register and obtain the value $y$.
+    \State Compute the phase angle: $\phi = \frac{y}{2^m}$.
+    \State \Return $\tilde{M} = N \sin^2(\pi \phi)$
+
+\end{algorithmic}
+\end{small}
+\end{algorithm}
+
+\subsubsection{Accuracy, Precision Bounds, and Complexity}
+
+The precision of the measured phase $\phi$ is correlated with the number of qubits used in the evaluation register. 
+According to the error analysis of the Quantum Phase Estimation \cite{brassard1998quantum, nielsen2010quantum}, 
+the maximum difference between the exact solution count $M$ and the estimated count $\tilde{M}$ obtained using $m$ qubits satisfies the following condition:
+
 \bigskip
 \begin{equation}
-    \tilde{M} = N \sin^2\left(\frac{y \pi}{2^t}\right)
+    |\tilde{M} - M| < \frac{2\pi \sqrt{MN}}{2^m} + \frac{\pi^2 N}{2^{2m}}
 \end{equation}
 \bigskip
-%
-%
 
-The precision of the estimation is dependent on the number of qubits $t$ used in the evaluation register. 
-To determine $M$ precisely, the absolute error margin must be strictly less than $1$. 
-The maximum error of this estimation is bounded by:
-\bigskip
-\begin{equation}
-    |\tilde{M} - M| < \frac{2\pi \sqrt{MN}}{2^t} + \frac{\pi^2 N}{2^{2t}}
-\end{equation}
-\bigskip
-%
-%
-
-To ensure that the error to be less than $1$ requires us to set $t$ such it will satisfy the condition:
-
-\bigskip
-\begin{equation}
-    2^t = \Theta(\sqrt{NM})
-\end{equation}
-\bigskip
-%
-%
-
-As $2^t$ determines the number of controlled Grover iterations applied during the QPE phase, the number of oracle queries required to
-count $M$ solutions scales with $\bigO(\sqrt{NM})$. So, ensuring exactness in the worst case scenario (where
-$M \approx N$) requires $t \approx \frac{n}{2} + 1$, resulting in a time complexity of $\bigO(N)$.
-%
-%
+To guarantee that the rounded real value matches the integer solution, the register size must satisfy $2^m = \Theta(\sqrt{M(N-M)})$. 
+The first pass of algorithm sets $m = \frac{n}{2} + 1$, and provides the $M_{\text{rough}}$ as the estimation of $M$ on which we can bass the second pass. 
+If $M$ is very close to $0$ or $N$, the algorithm safely aborts early. 
+The secondary pass adjusts $m_{\text{exact}}$ using the estimated number of solutuion. 
+This prevents using excessive number of qubits when $M$ is small, 
+ensuring that the total number of Grover's iterations stays bounded by the optimal lower bound $\bigO(\sqrt{M(N-M)})$. 

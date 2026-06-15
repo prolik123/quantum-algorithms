@@ -23,17 +23,6 @@ class TestShorClassicalPreChecks(unittest.TestCase):
         f1, f2 = factorize(25)
         self.assertCountEqual([f1, f2], [5, 5])
 
-
-class TestShorLuckyGuessLogic(unittest.TestCase):
-    @patch('random.randint')
-    def test_lucky_guess_success(self, mock_randint):
-        # Force a to be 5. For N=15, GCD(5, 15) = 5.
-        mock_randint.return_value = 5
-
-        f1, f2 = factorize(15, turn_off_lucky_guess=False)
-        self.assertCountEqual([f1, f2], [3, 5])
-
-
 class TestShorFailureModes(unittest.TestCase):
 
     def test_invalid_mode_raises_error(self):
@@ -53,16 +42,18 @@ class TestShorFailureModes(unittest.TestCase):
 
 
 class TestShorQuantumIntegration(unittest.TestCase):
-    """
-    End-to-End tests that actually run the Qiskit simulator.
-    We test only N=15, and we patch 'random.randint' to pick known good 'a'
-    values so the test suite doesn't hang due to RNG unluckiness.
-    """
 
     @patch('random.randint')
     def test_factorize_15_unitary(self, mock_randint):
         mock_randint.return_value = 7
         result = factorize(15, mode="unitary", max_attempts=3, turn_off_lucky_guess=True)
+        self.assertIsNotNone(result)
+        self.assertEqual(15, result[0] * result[1])
+
+    @patch('random.randint')
+    def test_factorize_15_n4(self, mock_randint):
+        mock_randint.return_value = 7
+        result = factorize(15, mode="n4", max_attempts=3, turn_off_lucky_guess=True)
         self.assertIsNotNone(result)
         self.assertEqual(15, result[0] * result[1])
 

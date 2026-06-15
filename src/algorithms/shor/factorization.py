@@ -7,10 +7,50 @@ from fractions import Fraction
 from qiskit import transpile
 from qiskit_aer import AerSimulator
 
-from src.algorithms.shor.shor_n3 import ShorN3Algorithm
-from src.algorithms.shor.shor_n4 import ShorN4Algorithm
-from src.algorithms.shor.shor_unitary import ShorUnitaryAlgorithm
+from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister
+from qiskit.circuit.library import QFTGate
+from src.algorithms.mod_mult_utils.mod_mult_builder import ModMultBuilder
+from src.algorithms.mod_mult_utils.n3_mod_mult_builder import N3ModMultBuilder
+from src.algorithms.mod_mult_utils.n4_mod_mult_builder import N4ModMultBuilder
+from src.algorithms.mod_mult_utils.unitary_mod_mult import UnitaryModMultBuilder
 
+
+class ShorFactoringAlgorithm:
+
+    def __init__(self, a: int, N: int, mult_builder: ModMultBuilder):
+        self.a = a
+        self.N = N
+        self.mult_builder = mult_builder
+
+        self.n_target = math.ceil(math.log2(N))
+        self.n_count = 2 * self.n_target
+
+        self.count_reg = QuantumRegister(self.n_count, 'count')
+        self.x_reg = QuantumRegister(self.n_target, 'x')
+        self.c_reg = ClassicalRegister(self.n_count, 'c')
+
+    def build_circuit(self) -> QuantumCircuit:
+        extra_regs = self.mult_builder.get_extra_registers(self.n_target)
+
+        qc = QuantumCircuit(self.count_reg, self.x_reg, *extra_regs, self.c_reg)
+
+        qc.h(self.count_reg)
+        qc.x(self.x_reg[0])
+
+        for i in range(self.n_count):
+            power = 2 ** i
+            mult_gate = self.mult_builder.build_controlled_gate(self.a, self.N, power, self.n_target)
+
+            qubits_to_attach = [self.count_reg[i]] + self.x_reg[:]
+            for reg in extra_regs:
+                qubits_to_attach += reg[:]
+
+            qc.append(mult_gate, qubits_to_attach)
+
+        qc.append(QFTGate(self.n_count).inverse(), self.count_reg)
+        qc.measure(self.count_reg, self.c_reg)
+
+        return qc
 
 def factorize(N, mode="unitary", max_attempts=5, is_debug=False, turn_off_lucky_guess=False) -> tuple[int, int]:
     def _is_perfect_power(n):
@@ -41,6 +81,14 @@ def factorize(N, mode="unitary", max_attempts=5, is_debug=False, turn_off_lucky_
     n_target = math.ceil(math.log2(N))
     n_count = 2 * n_target
     simulator = AerSimulator()
+    if mode == "unitary":
+        mod_builder = UnitaryModMultBuilder()
+    elif mode == "n4":
+        mod_builder = N4ModMultBuilder()
+    elif mode == "n3":
+        mod_builder = N3ModMultBuilder()
+    else:
+        raise ValueError("Mode must be 'unitary', 'n4' or 'n3'")
 
     attempt = 1
     while attempt <= max_attempts:
@@ -57,16 +105,7 @@ def factorize(N, mode="unitary", max_attempts=5, is_debug=False, turn_off_lucky_
         _debug("Building Quantum Circuit...")
         start_time = time.time()
 
-        if mode == "unitary":
-            shor_builder = ShorUnitaryAlgorithm(a, N)
-        elif mode == "n4":
-            shor_builder = ShorN4Algorithm(a, N)
-        elif mode == "n3":
-            shor_builder = ShorN3Algorithm(a, N)
-        else:
-            raise ValueError("Mode must be 'unitary', 'n4' or 'n3'")
-
-        qc = shor_builder.build_circuit()
+        qc = ShorFactoringAlgorithm(a, N, mod_builder).build_circuit()
 
         _debug(f"Circuit built in {time.time() - start_time:.2f}s (Depth: {qc.depth()})")
         _debug("Transpiling and Simulating...")
@@ -89,8 +128,8 @@ def factorize(N, mode="unitary", max_attempts=5, is_debug=False, turn_off_lucky_
             _debug(f"  > Measured phase {phase:.4f} -> r={r} (Hits: {count})")
 
             if r > 0 and r % 2 == 0 and pow(a, r, N) == 1:
-                f1 = math.gcd(pow(a, r // 2) - 1, N)
-                f2 = math.gcd(pow(a, r // 2) + 1, N)
+                f1 = math.gcd(pow(a, r // 2, N) - 1, N)
+                f2 = math.gcd(pow(a, r // 2, N) + 1, N)
 
                 if f1 not in [1, N] and f2 not in [1, N]:
                     _debug(f"\nSUCCESS: Valid Period r={r} found!")
@@ -102,9 +141,3 @@ def factorize(N, mode="unitary", max_attempts=5, is_debug=False, turn_off_lucky_
 
     _debug("Max attempts reached.")
     raise ValueError("Max attempts reached.")
-
-
-if __name__ == "__main__":
-    #print("Result Unitary:", factorize(15, mode="unitary", is_debug=False, turn_off_lucky_guess=True))
-    #print("Result N^4:", factorize(15, mode="n4", is_debug=False, turn_off_lucky_guess=True))
-    print("Result N^3:", factorize(35, mode="n3", is_debug=True, turn_off_lucky_guess=True, max_attempts=15))

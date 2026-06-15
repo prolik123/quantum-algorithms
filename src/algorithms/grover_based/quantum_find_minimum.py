@@ -17,7 +17,6 @@ def quantum_find_minimum(arr: List[int], shots: int = 1024) -> int:
     simulator = AerSimulator()
     num_qubits = (n - 1).bit_length()
 
-    # Choose initial random pivot
     best_idx = random.randint(0, n - 1)
     sqrt = math.sqrt(n)
     max_total_iterations = math.ceil(22.5 * math.ceil(sqrt) + 1.4 * (math.ceil(math.log2(n)) ** 2))
@@ -35,7 +34,6 @@ def quantum_find_minimum(arr: List[int], shots: int = 1024) -> int:
 
         found = False
 
-        # The BBHT Inner Loop
         while not found and total_iterations < max_total_iterations:
             k = random.randint(1, math.floor(m))
 

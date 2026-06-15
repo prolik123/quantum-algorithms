@@ -1,19 +1,11 @@
 import math
-
 from qiskit import transpile, QuantumCircuit, QuantumRegister, ClassicalRegister
 from qiskit.circuit.library import QFTGate, PhaseOracleGate, grover_operator
 from qiskit_aer import AerSimulator
 
-
-def quantum_counting(oracle: PhaseOracleGate, num_qubits: int, shots: int) -> int:
-
-    if oracle is None:
-        return 0
-
-    num_counting_qubits = num_qubits + 3
-    simulator = AerSimulator()
-    m = num_counting_qubits
+def _quantum_counting_core(oracle: PhaseOracleGate, num_qubits: int, m: int, shots: int) -> float:
     N = 2 ** num_qubits
+    simulator = AerSimulator()
 
     if oracle.num_qubits < num_qubits:
         padded_oracle = QuantumCircuit(num_qubits)
@@ -51,7 +43,28 @@ def quantum_counting(oracle: PhaseOracleGate, num_qubits: int, shots: int) -> in
     decimal_value = int(most_frequent_bitstring, 2)
     phase = decimal_value / (2 ** m)
 
-    # Calculate M using the phase estimation formula
-    M_float = N * (math.sin(math.pi * phase) ** 2)
+    return N * (math.sin(math.pi * phase) ** 2)
 
-    return round(M_float)
+
+def quantum_counting(oracle: PhaseOracleGate, num_qubits: int, shots: int = 1024) -> int:
+    if oracle is None:
+        return 0
+
+    N = 2 ** num_qubits
+    m_estimate = math.ceil(num_qubits / 2) + 1
+    M_rough = _quantum_counting_core(oracle, num_qubits, m_estimate, shots)
+
+    if M_rough <= 0.5:
+        return 0
+    if M_rough >= N - 0.5:
+        return N
+
+    required_precision = 4 * math.pi * math.sqrt(M_rough * (N - M_rough))
+    m_exact = math.ceil(math.log2(required_precision))
+
+    if m_exact <= m_estimate:
+        return round(M_rough)
+
+    M_exact = _quantum_counting_core(oracle, num_qubits, m_exact, shots)
+
+    return round(M_exact)
