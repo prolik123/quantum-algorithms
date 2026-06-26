@@ -1,15 +1,14 @@
 \section{Grover implementations}
 
 
-\subsection{Classical Grover Implementation}
+\subsection{Classical Grover implementation}
 
-Trying to put the theory of the algorithm to a practical implementation results in the necessity of decomposing the abstract 
-operators into elementary hardware instructions. 
-In our case the algorithm was implemented using the Qiskit quantum framework \cite{qiskit2023}.
+Having established the simulation environment, we can now use it to implement the Grover's algorithm. 
+The implementation requires from us to decompose the abstract operators into elementary instructions supported by Qiskit.
 
 \bigskip
 The design architecture isolates the problem specific Oracle (as it will be given on the input) 
-from the generalized Grover Diffuser ($U_s$). 
+from the generalized Grover Diffuser ($U_s$) from \Cref{sec:grover}. 
 To create the diffuser expression $2\ket{s}\bra{s} - I$, it will be required to use a specific sequence of basic gates. 
 As shown in code below, the quantum circuit will be constructed as follows:
 \begin{enumerate}

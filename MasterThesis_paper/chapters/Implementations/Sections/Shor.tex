@@ -41,6 +41,8 @@ At the end of the algorithm, we verify the period and compute the factors using 
     aboveskip=1.5em,              
     belowskip=1.5em                
 ]
+
+def factorize(N, max_attempts=5) -> tuple[int, int]
     # ... (trivial checks omitted for brevity) ...
 
     attempt = 1
@@ -209,7 +211,8 @@ class UnitaryModMultBuilder(ModMultBuilder):
 
 To achieve polynomial complexity, the modular exponentiation operator must be decomposed into elementary arithmetic gates. 
 One approach utilizes exact quantum arithmetic, which scales at $\bigO(L^4)$ gates \cite{vedral1996quantum}. 
-The complexity can be reduced to $\bigO(L^3)$ or $\bigO(L^3 \log L)$ \cite{beauregard2002circuit}, but will require more complex approach to it. 
+The complexity can be reduced to $\bigO(L^3)$ or $\bigO(L^3 \log L)$ \cite{beauregard2002circuit}, but will require more complex approach to it, 
+as we will see in \Cref{subsec:ripple_carry_adder}. 
 This method maps numbers to the phase basis using controlled phase rotations, 
 which encodes carry operations into quantum phases and eliminates the need for ancillary carry qubits.
 The arithmetic is constructed from three operations: QFT addition, modular addition, and modular multiplication.
@@ -246,7 +249,7 @@ The sequence of operations is as follows:
 \end{itemize}
 
 \noindent \textbf{3. Modular Multiplication and Exponentiation:}
-The multiplication operator uses a controlled "shift-and-add" method. 
+The multiplication operator uses a controlled shift-and-add method. 
 The integer $x$ in the control register represents a binary sum $\sum x_i 2^i$. 
 For each qubit $x_i$, the circuit conditionally adds a precomputed classical constant $(a \cdot 2^i) \pmod N$ 
 into an accumulator register using the modular adder. 
@@ -340,6 +343,7 @@ Multiplying an $L$ bit number requires then $L$ modular additions, which results
 Expanding this across the $2L$ controlled multiplications necessary for Shor's algorithm results in an overall complexity of $\bigO(L^4)$.
 
 \subsection{Ripple-Carry Arithmetic Implementation (\texorpdfstring{$\bigO(L^3)$}{O(L3)})}
+\label{subsec:ripple_carry_adder}
 
 To reduce the computational depth and achieve the standard $\bigO(L^3)$ complexity (or possibly even less depending on the multiplication implementation), 
 the modular exponentiation can be implemented using Ripple-Carry Adders (RCA). 

@@ -1,9 +1,9 @@
 \subsection{Quantum Counting}
 \label{sec:quantum_counting}
 
-\begin{problem}[Quantum Counting]
+\begin{problem}[Quantum Counting \cite{brassard1998quantum}]
     Given a boolean function $f: \{0, 1\}^n \to \{0, 1\}$ (oracle $U_f$), 
-    determine the number of elements $M$ such that $f(x) = 1$ within a search space of size $N = 2^n$ \cite{brassard1998quantum}. 
+    determine the number of elements $M$ such that $f(x) = 1$ within a search space of size $N = 2^n$. 
 \end{problem}
 
 \subsubsection{Eigenvalues of the Grover Operator}
@@ -53,6 +53,8 @@ To minimize circuit depth and keep the optinal execution complexity, we use adap
 The main algorithm executes an initial pass of QPE using a register with minimal width and based on that create a boundary condition that will be used to set 
 the width of the register in the second pass for the proper accuracy.
 
+\newpage
+
 \begin{algorithm}[htbp]
 \caption{Adaptive Two-Pass Quantum Counting}\label{alg:adaptive_quantum_counting}
 \begin{small}
@@ -63,7 +65,7 @@ the width of the register in the second pass for the proper accuracy.
 \State Let $N = 2^n$ be the size of the search space.
 \State Define rough register size estimation: $m_{\text{estimate}} = \lceil \frac{n}{2} \rceil + 1$.
 \State Execute rough estimation: $M_{\text{rough}} = \texttt{quantum\_counting\_core}(U_f, n, m_{\text{estimate}})$.
-\If{$\text{round}(M_{\text{rough}}) in [0, N]$} 
+\If{$\text{round}(M_{\text{rough}}) \in [0, N]$} 
     \State \Return $\text{round}(M_{\text{rough}})$
 \EndIf
 \State Compute the bound: $\Delta = 4 \pi \sqrt{M_{\text{rough}}(N - M_{\text{rough}})}$.
@@ -71,14 +73,13 @@ the width of the register in the second pass for the proper accuracy.
 \If{$m_{\text{exact}} \le m_{\text{estimate}}$}
     \State \Return $\text{round}(M_{\text{rough}})$
 \Else
-    \State $M_{\text{exact}} = \texttt{quantum\_counting\_core}(U_f, n, m_{\text{exact}})$.
-    \State \Return $\text{round}(M_{\text{exact}})$
+    \State \Return $\text{round}(\texttt{quantum\_counting\_core}(U_f, n, m_{\text{exact}}))$
 \EndIf
 \end{algorithmic}
 \end{small}
 \end{algorithm}
 
-The function $\text{ quantum\textunderscore counting\textunderscore core}$ executes a standard QPE using 
+The function \texttt{quantum\_counting\_core} executes a standard QPE using 
 an evaluation register with $m$ qubits and a target state register with $n$ qubits.
 
 \begin{algorithm}[htbp]
@@ -88,18 +89,15 @@ an evaluation register with $m$ qubits and a target state register with $n$ qubi
     \setlength{\itemsep}{0.5em}
     \State \textbf{Input:} Oracle $U_f$, target register size $n$, evaluation register size $m$.
     \State \textbf{Output:} An estimated number of solution $\tilde{M} \in \mathbb{R}$.
-    \State Let $N = 2^n$ be the total size of the search space. 
-    \State Initialize evaluation register to $\ket{\psi_1} = \ket{0}^{\otimes m}$ and target register to $\ket{\psi_2} = \ket{0}^{\otimes n}$.
-    \State Apply Hadamard gates to all qubits to prepare superpositions: 
-    \State $\ket{\psi_1}\ket{\psi_2} \mapsto H^{\otimes m}\ket{0}^{\otimes m} \otimes H^{\otimes n}\ket{0}^{\otimes n}$
+    \State $N \gets 2^n$ \Comment{total size of the search space}
+    \State $\ket{\psi_1} \gets \ket{0}^{\otimes m}, \ket{\psi_2} \gets \ket{0}^{\otimes n}$ \Comment{$\ket{\psi_1}$ -- eval. register, $\ket{\psi_2}$ -- target register}
+    \State $\ket{\psi_1}\ket{\psi_2} \gets H^{\otimes m}\ket{0}^{\otimes m} \otimes H^{\otimes n}\ket{0}^{\otimes n}$
     \For{$j = 0$ to $m-1$}
-        \State Apply $2^j$ controlled Grover iterations ($\mathcal{C}\text{-}\mathcal{G}^{2^j}$) to the target register $\ket{\psi_2}$, controlled by the qubit $\ket{\psi_1}_j$.
+        \State $\ket{\psi_2} \gets \text{C-}G^{2^j} \ket{\psi_2}$ \Comment{controlled by $\ket{\psi_1}_j$}
     \EndFor
-    \State Apply $\text{QFT}^\dagger$ to the evaluation register.
-    \State Measure the evaluation register and obtain the value $y$.
-    \State Compute the phase angle: $\phi = \frac{y}{2^m}$.
-    \State \Return $\tilde{M} = N \sin^2(\pi \phi)$
-
+    \State $\ket{\psi_1} \gets \text{QFT}^\dagger \ket{\psi_1}$
+    \State $y \gets \texttt{measure}(\ket{\psi_1})$
+    \State \Return $N \sin^2\left(\pi \frac{y}{2^m}\right)$
 \end{algorithmic}
 \end{small}
 \end{algorithm}

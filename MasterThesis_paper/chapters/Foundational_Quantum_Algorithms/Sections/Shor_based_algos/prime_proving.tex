@@ -1,7 +1,7 @@
 \subsection{Quantum Primality Testing}
 \label{sec:prime_testing}
 
-The order finding algorithm, introduced in Shor's factoring algorithm \cite{shor1997polynomial}, can be adapted to solve the problem of primality testing. 
+The order finding algorithm, introduced in Shor's factoring algorithm \cite{shor1997}, can be adapted to solve the problem of primality testing. 
 
 \begin{problem}[Primality Testing]
     Given an integer $N$, determine whether it is prime or composite.
@@ -24,7 +24,7 @@ For any prime $N$, $a^{(N-1)/2} \equiv \pm 1 \pmod N$, so we do as follows:
     \item 
     If the result is $1$, the test is inconclusive. We restart the algorithm with a new random base.
     \item 
-    If the result is $-1$, $a$ is a candidate for being a primitive root, so we proceed to verifiing if it is.
+    If the result is $-1$, $a$ is a candidate for being a primitive root, so we proceed to verifying if it is.
 \end{itemize}
 
 \subsubsection{Quantum Verification of the Primitive Root}
@@ -33,9 +33,10 @@ When $a^{(N-1)/2} \equiv -1 \pmod N$, the algorithm executes the quantum period 
 Once we obtain the $r$ we checks if $r = N - 1$ and if so, it implies that $\phi(N) \ge N-1$. 
 The only way this inequality holds is if all numbers smaller than $N$ are coprime to it, which is the definition of a prime number. 
 In this case, the algorithm returns that the number is prime, else the result is inconclusive, and the algorithm restarts with a new random base. 
-If after the set amount of attempts (the work's suggets $\bigO(3 \log n)$ attempts) we could not prove that the number is prime, 
-we treat it as a composite number (e.g for $1729$ (Carmichael number), 
-the only option to finish algorithm before reaching the maximum number of attempts is to guess it factor and check the $\gcd$).
+If after the set amount of attempts, 
+suggested in the literature as $\mathcal{O}(3\log n)$, 
+we could not prove that the number is prime, we treat it as a composite number 
+(e.g., for 1729, a Carmichael number, the only option to finish the algorithm before reaching the maximum number of attempts is to guess its factor and check the $\gcd$).
 
 % \newpage
 \begin{algorithm}[htbp]
@@ -47,41 +48,40 @@ the only option to finish algorithm before reaching the maximum number of attemp
 \State \textbf{Output:} True if $N$ is prime, False if $N$ is composite.
 
 \If{$N$ is even}
-    \State \Return False
+    \State \Return \textbf{False}
 \EndIf
 
 \State Initialize $attempt \leftarrow 1$
 \While{$attempt \le k$}
     \State Choose a random integer $a$ in the range $[2, N-1]$.
     \If{$\gcd(a, N) > 1$}
-        \State \Return False 
+        \State \Return \textbf{False} 
     \EndIf
 
-    \State Compute $EulerVal \leftarrow a^{(N-1)/2} \pmod N$
+    \State $EulerVal \leftarrow a^{(N-1)/2} \pmod N$
     
     \If{$EulerVal \neq 1$ and $EulerVal \neq N - 1$}
-        \State \Return False 
+        \State \Return \textbf{False} 
     \ElsIf{$EulerVal = 1$}
         \State $attempt \leftarrow attempt + 1$
-        \State \textbf{continue}
     \ElsIf{$EulerVal = N - 1$}
-        \State Apply quantum order finding with $a$ and $N$ to find the order $r$.
+        \State $r \gets \texttt{quantum\_order\_finding}(a, N)$
         \If{$r = N - 1$}
-            \State \Return True
+            \State \Return \textbf{True}
         \Else
             \State $attempt \leftarrow attempt + 1$
         \EndIf
     \EndIf
 \EndWhile
 
-\State \Return False
+\State \Return \textbf{False}
 \end{algorithmic}
 \end{small}
 \end{algorithm}
 
 \subsubsection{Complexity Analysis}
 
-The time complexity of the algorithm is dependent on three things things, number of attempts, complexity of computing the $a^{(N-1)/2} \pmod N$ and the 
-time complexity of qnatum order finding. Assuming that the number of attempts is $k$ the total complexity of the algorithm will be equal to $\bigO(k * \log^3 (N))$, 
+The time complexity of the algorithm is dependent on three things, number of attempts, complexity of computing the $a^{(N-1)/2} \pmod N$ and the 
+time complexity of qnatum order finding. Assuming that the number of attempts is $k$ the total complexity of the algorithm will be equal to $\bigO(k \cdot \log^3 (N))$, 
 but it will various depending on the implemenation of the multiplication used for classical part and for quantum part. By substituting the total number of attempts from 
 the original work $k = 3 \log (N)$ we get the total complexity of $\bigO(\log^4 (N))$. 
