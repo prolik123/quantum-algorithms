@@ -51,13 +51,9 @@ As shown in code below, the quantum circuit will be constructed as follows:
 def _build_diffuser(self) -> QuantumCircuit:
     qc = QuantumCircuit(self.num_qubits, name="Diffuser")
 
-    # 1. Transform back to the computational basis
     qc.h(range(self.num_qubits))
-    
-    # 2. Invert states to target the |0...0> component
     qc.x(range(self.num_qubits))
 
-    # 3. Apply Multi-Controlled Z to flip the phase
     target_qubit = self.num_qubits - 1
     control_qubits = list(range(self.num_qubits - 1))
     
@@ -66,7 +62,6 @@ def _build_diffuser(self) -> QuantumCircuit:
         qc.mcx(control_qubits, target_qubit)
     qc.h(target_qubit)
 
-    # 4. Revert the state inversion and basis change
     qc.x(range(self.num_qubits))
     qc.h(range(self.num_qubits))
 
@@ -168,7 +163,7 @@ oracle is constructed, but it may not always be such an easy case.
 %
 
 % May not be needed later
-\newpage
+% \newpage
 
 \begin{lstlisting}[
     language=Python, 
@@ -214,8 +209,6 @@ class GroverAlgorithmFixedPoint(GroverAlgorithmBase):
 
     def build_circuit(self,  num_solutions: int = None):
         opt_its = self._calculate_optimal_iterations(num_solutions)
-
-        # It will converge securely without overshooting
         iterations = 2*(opt_its) + 17
 
         qc = QuantumCircuit(self.num_qubits, self.num_qubits)

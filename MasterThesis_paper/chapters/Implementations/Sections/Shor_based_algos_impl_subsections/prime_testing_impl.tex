@@ -14,7 +14,7 @@ The implementation in Qiskit is shown below:
 %
 
 
-\newpage
+% \newpage
 \begin{lstlisting}[
     language=Python, 
     title={Implementation of the Donis-Vela and Garcia-Escartin Quantum Primality Test.}, 
@@ -38,7 +38,6 @@ The implementation in Qiskit is shown below:
 def is_prime(N: int, mod_builder: ModMultBuilder, shots: int = 1024, max_attempts: int = 3) -> bool:
 
     # ... ( trivial edge case checks omitted ) ...
-    attempt = 1
     while attempt <= max_attempts:
         a = random.randint(2, N - 1)
         if math.gcd(a, N) > 1:
@@ -55,7 +54,6 @@ def is_prime(N: int, mod_builder: ModMultBuilder, shots: int = 1024, max_attempt
             qc = ShorFactoringAlgorithm(a, N, mod_builder).build_circuit()
             job = simulator.run(transpile(qc, simulator), shots=shots)
             counts = job.result().get_counts()
-
             bitstring = max(counts, key=counts.get)
             measured_str = bitstring.split()[0] if ' ' in bitstring else bitstring
             decimal = int(measured_str, 2)

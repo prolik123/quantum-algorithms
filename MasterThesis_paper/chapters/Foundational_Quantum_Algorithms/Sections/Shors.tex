@@ -77,23 +77,37 @@ The base idea can be summarized as follows:
 %
 
 %Ogarnij ten clipping potem
-\newpage
+% \newpage
 
 \begin{algorithm}[htbp]
     \caption{Shor's Factoring Algorithm}\label{alg:shors}
     \begin{small}
     \begin{algorithmic}[1]
         \setlength{\itemsep}{0.5em}
-        \State \textbf{Input:} A composite integer $N$ to be factored.
-        \State \textbf{Output:} A non-trivial factor of $N$.
-        \State If $N$ is even, return $2, \frac{N}{2}$ as a factors.
-        \State If $N$ is any perfect power $N = a^k$, return $a, a^{k-1}$ as a factors.
-        \State Choose a random integer $a$ such that $1 < a < N$.
-        \State Compute $g = \gcd(a, N)$. If $g > 1$, then $g$ is a non trivial factor. Return $g, \frac{N}{g}$.
-        \State \textbf{(Quantum Subroutine)} Use the quantum algorithm to find the period $r$ of the function $f(x) = a^x \pmod{N}$.
-        \State If $r$ is odd, go back to step 2 and choose a different $a$.
-        \State If $a^{r/2} \equiv -1 \pmod{N}$, go back to step 2 and choose a different $a$.
-        \State Compute the factors $p = \gcd(a^{r/2} - 1 \bmod N, N)$ and $q = \gcd(a^{r/2} + 1 \bmod N, N)$. Return $p$ and $q$. 
+
+        \If{$N$ is even}
+            \State \Return $2$ and $\frac{N}{2}$ as factors.
+        \EndIf
+        
+        \If{$N$ is any perfect power $N = a^k$}
+            \State \Return $a$ and $a^{k-1}$ as factors.
+        \EndIf
+        
+        \State Choose a random integer $a$ such that $1 < a < N$. \label{step:choose_a}
+        \State Compute $g = \gcd(a, N)$.
+        
+        \If{$g > 1$}
+            \State \Return $g$ and $\frac{N}{g}$ (since $g$ is a non-trivial factor).
+        \EndIf
+        
+        \State Use the quantum algorithm to find the period $r$ of the function $f(x) = a^x \pmod{N}$. 
+        
+        \If{$r$ is odd \textbf{or} $a^{r/2} \equiv -1 \pmod{N}$}
+            \State Go back to step \ref{step:choose_a} and choose a different $a$.
+        \EndIf
+        
+        \State Compute the factors $p = \gcd(a^{r/2} - 1 \bmod N, N)$ and $q = \gcd(a^{r/2} + 1 \bmod N, N)$.
+        \State \Return $p$ and $q$.
     \end{algorithmic}
     \end{small}
 \end{algorithm}
