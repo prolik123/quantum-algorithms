@@ -10,7 +10,7 @@ Discrete Logarithm problem can be converted into the Hidden Subgroup Problem (HS
 \begin{problem}[Hidden Subgroup Problem \cite{wang2010hidden}]
     Let $G$ be a group and $H \subseteq G$ one of its subgroups. 
     Let $S$ be any set and $f : G \rightarrow S$ a function that distinguishes cosets of $H$ i.e. 
-    $\forall g_1, g_2 \in G, f(g_1) = f(g_2) \Leftrightarrow g_1H = g_2H$. 
+    for all $g_1, g_2 \in G$ we have, $f(g_1) = f(g_2) \Leftrightarrow g_1H = g_2H$. 
     Determine the subgroup $H$ using calls to $f$.
 \end{problem}
 
@@ -44,7 +44,7 @@ Since $f(0,0) = g^0 y^{-0} \equiv 1 \pmod p$, the subgroup $H$ consists of all i
 \end{equation}
 \bigskip
 
-That implies that the exponent must be $0 \mod r$:
+That implies that the exponent must be $0 \bmod r$:
 
 \bigskip
 \begin{equation}
@@ -107,7 +107,7 @@ which evaluates the function $f(a,b) = g^a y^{-b} \pmod p$ and stores the result
 
 \bigskip
 \begin{equation}
-    \ket{\psi_2} = \frac{1}{2^n} \sum_{a=0}^{2^n-1} \sum_{b=0}^{2^n-1} \ket{a}\ket{b}\ket{g^a y^{-b} \pmod p}
+    \ket{\psi_2} = \frac{1}{2^n} \sum_{a=0}^{2^n-1} \sum_{b=0}^{2^n-1} \ket{a}\ket{b}\ket{g^a y^{-b} \bmod p}
 \end{equation}
 \bigskip
 
@@ -119,7 +119,7 @@ The state of the control registers then be described now as follows:
 
 \bigskip
 \begin{equation}
-    \ket{\psi_3} = \frac{1}{\sqrt{N_z}} \sum_{\substack{a, b < 2^n \\ a - bx \equiv a_0 - b_0 x \pmod r}} \ket{a}\ket{b}
+    \ket{\psi_3} = \frac{1}{\sqrt{N_z}} \sum_{\substack{a, b = 0 \\ a - bx \equiv a_0 - b_0 x \pmod r}}^{2^n-1} \ket{a}\ket{b}
 \end{equation}
 \bigskip
 
@@ -157,22 +157,21 @@ Having now values $c_1$ and $c_2$ we will map then back to the modulo $r$ space:
 
 If $k_1 = 0$, we cannot extract $x$ so we will restart the algorithm. 
 In the other case, the problem reduces to solving the congruence $k_1 x \equiv -k_2 \pmod r$. 
-As it it a typical congrucate equation, a solution will exists if and only if the greatest common divisor $d = \gcd(k_1, r)$ 
-divides $-k_2$. If this condition is met, the equation is divided by $d$ and produce the coprime congruence:
+As it is a typical congrucate equation, a solution will exists if and only if the greatest common divisor $d = \gcd(k_1, r)$ divides $-k_2$. 
+If this condition is met, the equation is divided by $d$ and produces the coprime congruence:
 
 \bigskip
 \begin{equation}
-    k_1' = \frac{k_1}{d}, \quad k_2' = \frac{-k_2}{d}, \quad r' = \frac{r}{d}
+    k_1' = \frac{k_1}{d}, \quad k_2' = \frac{k_2}{d}, \quad r' = \frac{r}{d}
 \end{equation}
 \bigskip
 
-Because $k_1'$ and $r'$ are coprime now, the modular inverse $(k_1')^{-1} \pmod{r'}$ exists 
-(we can compute it using Extended Euclidean Algorithm). 
+Because $k_1'$ and $r'$ are coprime now, the modular inverse $(k_1')^{-1} \pmod{r'}$ exists and we can compute it using the Extended Euclidean Algorithm. 
 A base solution is as follows:
 
 \bigskip
 \begin{equation}
-    x_{base} = \left( k_2' \cdot (k_1')^{-1} \right) \pmod{r'}
+    x_{base} = \left( -k_2' \cdot (k_1')^{-1} \right) \pmod{r'}
 \end{equation}
 \bigskip
 
@@ -189,7 +188,7 @@ The probability of observing a measurement where $k_1$ and $r$ are coprime (yiel
 is bounded by $\Omega\left(\frac{1}{\log \log r}\right)$ \cite{shor1997}. 
 Due to that if $d$ exceeds the threshold, we can just restart the algorithm. 
 We can also note imedietly that this algorithm performs similar operations to the Shor's algorithm and looking at them closer 
-we can note that the total complexity will be the same as Shor's algorithm.
+we can see that the total complexity of both algorithms is identical.
 
 
 \newpage
@@ -205,8 +204,7 @@ we can note that the total complexity will be the same as Shor's algorithm.
 \While{$attempt \le k$}
     \State Initialize control registers $A$, $B$ and a target register $X$.
     \State Apply Hadamard gates $H^{\otimes n}$ to registers $A$ and $B$.
-    \State Apply controlled modular multiplications to $X$: 
-    \State $\ket{a}\ket{b}\ket{x} \to \ket{a}\ket{b}\ket{x \cdot g^a y^{-b} \bmod p}$
+    \State $\ket{a}\ket{b}\ket{x} \to \ket{a}\ket{b}\ket{x \cdot g^a y^{-b} \bmod p}$ \Comment{Apply controlled modular multiplications to $X$}
     \State Apply $QFT^\dagger$ to registers $A$, $B$.
     \State Measure registers $A$, $B$ obtaining $c_1$ and $c_2$.
 
@@ -217,7 +215,7 @@ we can note that the total complexity will be the same as Shor's algorithm.
         \State \textbf{continue}
     \EndIf
 
-    \State Calculate target congruence and gcd: $t \leftarrow -k_2 \bmod r$, $d \leftarrow \gcd(k_1, r)$
+    \State $t \leftarrow -k_2 \bmod r$, $d \leftarrow \gcd(k_1, r)$ \Comment{Calculate target congruence and gcd}
 
     \If{$t \bmod d \neq 0$}
         \State $attempt \leftarrow attempt + 1$ 
@@ -229,12 +227,12 @@ we can note that the total complexity will be the same as Shor's algorithm.
         \State \textbf{continue}
     \EndIf
 
-    \State Reduce congruence components: $k_1' \leftarrow \frac{k_1}{d}$, \quad $t' \leftarrow \frac{t}{d}$, \quad $r' \leftarrow \frac{r}{d}$
-    \State Compute modular inverse: $inv \leftarrow (k_1')^{-1} \pmod{r'}$
-    \State Calculate base solution: $x_{base} \leftarrow (t' \cdot inv) \bmod r'$
+    \State $k_1' \leftarrow \frac{k_1}{d}$, \quad $t' \leftarrow \frac{t}{d}$, \quad $r' \leftarrow \frac{r}{d}$ \Comment{Reduce congruence components}
+    \State $inv \leftarrow (k_1')^{-1} \pmod{r'}$ \Comment{Compute modular inverse}
+    \State $x_{base} \leftarrow (t' \cdot inv) \bmod r'$ \Comment{Calculate base solution}
 
     \For{$i = 0$ \textbf{to} $d - 1$}
-        \State Calculate candidate solution: $x_i \leftarrow x_{base} + i \cdot r'$
+        \State $x_i \leftarrow x_{base} + i \cdot r'$ \Comment{Calculate candidate solution}
         \If{$g^{x_i} \bmod p = y$}
             \State \Return $x_i$ 
         \EndIf

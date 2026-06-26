@@ -10,7 +10,7 @@ Let $X = \{0, 1\}^n$ be a search space consisting of $N = 2^n$ distinct elements
 %
 %
 We have been given a black box boolean function (commonly referred to as an oracle), 
-denoted by $f: X \rightarrow \{0, 1\}$. 
+denoted by $f\colon X \rightarrow \{0, 1\}$. 
 %
 %
 Our goal is to find a specific target element $x^* \in X$ such that $f(x^*) = 1$, 
@@ -26,7 +26,7 @@ algorithmic strategy that can do it faster than just a linear search.
 %
 %
 To find the proper element, an algorithm must evaluate $f(x)$ for every element in the database, which could be up to $N$ times, 
-which in the worst case time will result in a complexity of $\bigO(N)$, and in an average case using $N/2$ queries.
+which in the worst case time will result in a complexity of $\Theta(N)$, and in an average case using $N/2$ queries.
 %
 %
 Grover's algorithm allows improving this limit. It allows finding such a target using only $\bigO(\sqrt{N})$ queries.
@@ -76,7 +76,7 @@ The Grover iteration $\mathcal{G} = U_s U_f$ consist of two unitary operators \c
     \label{fig:grover_circuit}
 \end{figure}
 
-The whole process is described in more details below in Algorithm \ref{alg:grover}.
+The whole process is described in more details below as Algorithm \ref{alg:grover}.
 %
 %
 \begin{algorithm}[htbp]
@@ -109,7 +109,7 @@ The whole process is described in more details below in Algorithm \ref{alg:grove
 \bigskip
 The correctness and the idea why Grover's algorithm works are best understood through a geometric lens \cite{brassard2002quantum, boyer1998tight}. 
 The initial state and all its subsequent operations are symmetric with respect to the elements other than the target one. 
-Due to that entire execution of the algorithm can be restricted to a real, two dimensional Hilbert subspace. 
+Due to that entire execution of the algorithm can be restricted to a real, two-dimensional Hilbert subspace. 
 %
 %
 
@@ -160,7 +160,7 @@ The transformation matrix for a single Grover iteration is:
     \mathcal{G} = \begin{pmatrix} 
         \cos (2\theta) & \sin (2\theta) \\ 
         -\sin (2\theta) & \cos (2\theta) 
-    \end{pmatrix}
+    \end{pmatrix}.
 \end{equation}
 \bigskip
 %
@@ -169,7 +169,7 @@ The transformation matrix for a single Grover iteration is:
 Applying $\mathcal{G}$ $k$ times to the initial state $\ket{s}$ in iterations just compounds this rotation $k$ times, which can be noted as:
 \bigskip
 \begin{equation}
-    \mathcal{G}^k \ket{s} = \sin((2k+1)\theta)\ket{x^*} + \cos((2k+1)\theta)\ket{s'}
+    \mathcal{G}^k \ket{s} = \sin((2k+1)\theta)\ket{x^*} + \cos((2k+1)\theta)\ket{s'}.
 \end{equation}
 \bigskip
 %
@@ -185,16 +185,16 @@ To maximize this probability of the correct output, we want to ensure the state 
 that means the argument of the sine function should be close to $\pi/2$:
 \bigskip
 \begin{equation}
-    (2k+1)\theta \approx \frac{\pi}{2} \implies k \approx \frac{\pi}{4\theta} - \frac{1}{2}
+    (2k+1)\theta \approx \frac{\pi}{2} \implies k \approx \frac{\pi}{4\theta} - \frac{1}{2}.
 \end{equation}
 \bigskip
 %
 %
 
-Assuming that $N$ is big enough we can use small angle approximation, which means:
+Assuming that $N$ is big enough we can use small angle approximation, which lead us to:
 \bigskip
 \begin{equation}
-    \theta \approx \sin(\theta) = \frac{1}{\sqrt{N}}
+    \theta \approx \sin(\theta) = \frac{1}{\sqrt{N}}.
 \end{equation}
 \bigskip
 %
@@ -204,7 +204,7 @@ Which after putting this into our equation gives us the optimal number of Grover
 
 \bigskip
 \begin{equation}
-    k \approx \frac{\pi}{4}\sqrt{N}
+    k \approx \frac{\pi}{4}\sqrt{N}.
 \end{equation}
 \bigskip
 %
@@ -213,7 +213,7 @@ Which after putting this into our equation gives us the optimal number of Grover
 Or being more precisely:
 \bigskip
 \begin{equation}
-    k \approx \lfloor \frac{\pi}{4}\sqrt{\frac{N}{M}} \rfloor
+    k \approx \left\lfloor \frac{\pi}{4}\sqrt{\frac{N}{M}} \right\rfloor
 \end{equation}
 \bigskip
 %
@@ -234,7 +234,7 @@ The time complexity is heavily dominated by the $k$ oracle evaluations, as the r
 It is easy to assume that each iteration also consists of a constant number of elementary gates, but here is the catch. 
 %
 %
-Constructing the MCX gate that is used in the diffuser requires $\bigO(n)$ or $\bigO(n^2)$ elementary gates (depending on whether ancilla 
+Constructing the \emph{MCX} gate that is used in the diffuser requires $\bigO(n)$ or $\bigO(n^2)$ elementary gates (depending on whether ancilla 
 qubits are available) \cite{barenco1995elementary}. 
 Since $n = \log_2 N$, the total time complexity is $\bigO(\sqrt{N} (\log N + T_f))$, where $T_f$ is the number of gates that the $U_f$ is constructed from. 
 However, using the Solovay-Kitaev theorem, it can be constructed with the accuracy of $\epsilon$ using only $\bigO(\text{polylog}(\frac{1}{\epsilon}))$ gates. 
@@ -258,7 +258,6 @@ To address these issues several other variants of the Grover's algorithm have be
 \subsubsection{Idea of Exact Quantum Search}
 
 In the standard version of Grover's algorithm, we perform $k \approx \frac{\pi}{4}\sqrt{\frac{N}{M}}$ iterations, where $M$ is the number of solutions. 
-Let's further denote $\sqrt{\frac{N}{M}}$ as $Q$.
 As we know, $k$ must be an integer, which means it is already an approximation so we may not align perfectly with the correct angle. 
 Also due to the formula using small angle approximation, the number of iterations may differ even more from the target state vector $\ket{x^*}$. 
 The final success probability $P_k = \sin^2((2k+1)\theta)$ is typically 
@@ -283,11 +282,11 @@ So to solve the problem with $k$ being a whole number, we should at the end rota
 %
 
 \bigskip
-To also ensure that this computation is fully accurate, we must stop relying on the small angle approximation $\theta \approx \frac{1}{Q}$. 
+To also ensure that this computation is fully accurate, we must stop relying on the small angle approximation $\theta \approx \sqrt{\frac{M}{N}}$. 
 Instead we will calculate the initial angle using a formula:
 \bigskip
 \begin{equation}
-    \theta = \arcsin (\frac{1}{Q})
+    \theta = \arcsin (\sqrt{\frac{M}{N}})
 \end{equation}
 \bigskip
 %
@@ -295,23 +294,23 @@ Instead we will calculate the initial angle using a formula:
 
 \bigskip
 The initial angle formula comes from the definition of the uniform superposition.
-At the start of the algorithm, the probability amplitude of finding the target state is exactly $\frac{1}{Q}$ 
+At the start of the algorithm, the probability amplitude of finding the target state is exactly $\sqrt{\frac{M}{N}}$ 
 (comes right from the distribution after using the Hadamard gate). 
 %
 %
 In the geometric representation, this initial amplitude corresponds to the sine of the starting angle $\theta$, 
-which gives us the exact equation $\sin(\theta) = \frac{1}{Q}$. 
+which gives us the exact equation $\sin(\theta) = \sqrt{\frac{M}{N}}$. 
 By applying the inverse sine function, we can extract the precise angle.
 %
 %
 
 \bigskip
-Using that two improvements we can in theory achieve the deterministic result of the search algorithm.
+Using these two improvements we can achieve the deterministic result of the search algorithm.
 
 \subsection{Fixed-Point Quantum Search}
 %
 %
-\subsubsection{Idea of Fixed-Point Quantum Search}
+\subsubsection{Idea}
 
 A significant problem of the standard algorithm is its periodicity.
 If the number of target solutions $M$ is unknown, it is impossible (or at least hard) to compute the optimal number of iterations $k$ to perform. 
@@ -334,8 +333,8 @@ phase shifts in both the phase oracle ($U_f$) and the diffusion operator ($U_s$)
 
 To prove that replacing the standard phase shifts to $\pi/3$ will not be periodic but convergent, we must analyze failure probability amplitude and prove that it is 
 strictly decreasing. 
-Let the initial uniform superposition state be defined as $\ket{s} = \sin\gamma\ket{x^*} + \cos\gamma\ket{s'}$, 
-where $\ket{s'}$ is the uniform superposition of all states different than a target one and $\gamma$ is the initial angle.
+Let the initial uniform superposition state be defined as $\ket{s} = \sin\theta\ket{x^*} + \cos\theta\ket{s'}$, 
+where $\ket{s'}$ is the uniform superposition of all states different than a target one and $\theta$ is the initial angle.
 %
 %
 
@@ -392,7 +391,7 @@ Using a few substitutions form the definition of $\ket{s}$ and $U_f \ket{s}$ we 
 Based on these results, we obtain that our total error can be represented as:
 \bigskip
 \begin{equation}
-    \bra{s'} U_s U_f \ket{s} = \cos\gamma - (1 - \omega)\cos\gamma (\omega\sin^2\gamma + \cos^2\gamma)
+    \bra{s'} U_s U_f \ket{s} = \cos\gamma - (1 - \omega)\cos\gamma (\omega\sin^2\gamma + \cos^2\gamma).
 \end{equation}
 %
 %
@@ -423,7 +422,7 @@ As we know that the initial angle $\gamma > 0$ (as the at least one target eleme
 %
 
 \bigskip
-After $k$ iterations, the error amplitude can be bounded by $\cos^{2k+1}\gamma$, which can clearly be seen approaching $0$ 
+After $k$ iterations, the error amplitude can be bounded by $\cos^{2k+1}\gamma$, which clearly goes to $0$ 
 as $k \to \infty$. That means that the probability of measuring the correct state approaches $1$ and the overshooting effect won't have place there.
 %
 %

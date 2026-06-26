@@ -56,7 +56,8 @@ This clearly shows the interesting property of many qubit system. Adding just a 
 doubles the total number of amplitudes required to fully track the system's state.
 %
 %
-For a register of $n$ qubits, the state space consist of $2^n$ complex dimensions.
+For a register of $n$ qubits, the state space consists of $2^n$ complex dimensions. 
+However, in practice there are $2^n - 1$ degrees of freedom, because the normalization constraint $\sum |\alpha_i|^2 = 1$ removes one. 
 %
 %
 This exponential growth shows the possible parallelism of quantum algorithms, 
