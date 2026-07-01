@@ -1,0 +1,28 @@
+\section{Quantum Circuit Simulation and Qiskit}
+
+To bridge the gap between theory and practical execution, the algorithms in this work were implemented using Qiskit \cite{qiskit2023}. 
+Qiskit is an open source quantum computing software development kit (SDK) developed by IBM. 
+It allows the construction and execution of quantum circuits using a high-level Python interface. 
+Under the hood, Qiskit represents quantum circuits as Directed Acyclic Graphs (DAGs), 
+mapping abstract operators into optimal sequences of elementary quantum gates as the circut is compiled in the runtime.
+
+While Qiskit has capabilities to run circuits on actual quantum hardware via IBM Quantum services, 
+the implementations discussed in this work were executed locally using its simulation framework, 
+specifically the \texttt{AerSimulator} backend from the Qiskit Aer module. 
+It is important to distinguish between running a quantum algorithm on a quantum processing unit (QPU) and simulating it on a CPU. 
+
+The simulator tracks the exact quantum state at every step. 
+A quantum system consisting of $n$ qubits is described by a statevector containing $2^n$ complex probability amplitudes. 
+Simulating the application of a quantum gate to this state involves multiplying a $2^n \times 2^n$ unitary matrix by the statevector.
+
+
+As the memory and processing time scale exponentially with the number of qubits ($\mathcal{O}(2^n)$), the simulation hits a wall very quickly. 
+To understand this limitation, let's consider the memory requirements alone. Using standard double-precision complex numbers (16 bytes per amplitude), 
+a 30 qubits simulation requires $16 \times 2^{30}$ bytes, which is about $16$ GB of RAM just to store the quantum state in memory. 
+Increasing the number of quibits to $40$ would require over $16$ TB of RAM.
+  
+This restriction has a direct impact on testing of quantum algorithms. 
+For instance, implementing Shor's algorithm using ripple-carry addition requires multiple quantum registers. 
+Factoring an integer larger than $N=15$ using this method requires an amount of qubits that approaches the threshold of Qiskit (30 qubits). 
+Execution time comparisons for large inputs on simulated environments yield limited practical insights. 
+The observed exponential slowdown during the execution does not reflect the theoretical time complexity of the underlying quantum algorithm.

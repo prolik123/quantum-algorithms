@@ -11,28 +11,19 @@ which is later being parsed by Qiskit's \texttt{PhaseOracleGate} to synthesize t
 %
 %
 
-\newpage
-\begin{lstlisting}[
-    language=Python, 
-    title={Construction of the comparison oracle.}, 
-    label={lst:min_oracle},              
-    basicstyle=\ttfamily\small,    
-    backgroundcolor=\color{gray!5},
-    frame=single, 
-    rulecolor=\color{gray!40},     
-    framesep=5pt,                 
-    numbers=left, 
-    numberstyle=\tiny\color{gray}, 
-    numbersep=10pt,                
-    commentstyle=\color{green!50!black}\itshape, 
-    keywordstyle=\color{blue}\bfseries, 
-    stringstyle=\color{red!80!black},
-    showstringspaces=false,
-    breaklines=true,
-    aboveskip=1.5em,              
-    belowskip=1.5em                
-]
+\begin{center}
+    \textbf{Construction of the comparison oracle.}
+    \label{lst:min_oracle}          
 
+\begin{minted}[
+    linenos, 
+    bgcolor=black!5,
+    breaklines, 
+    style=tango, 
+    frame=single,
+    fontsize=\small, 
+    xleftmargin=15pt 
+]{python}
 def create_comparison_oracle(
     arr: List[int],
     value: int,
@@ -56,7 +47,8 @@ def create_comparison_oracle(
         return None
 
     return PhaseOracleGate(' | '.join(clauses))
-\end{lstlisting}
+\end{minted}
+\end{center}
 
 \bigskip
 As described earlier the algorithm in the inner loop, draws a random number of Grover iterations, applies them, and measures the result. 
@@ -66,27 +58,19 @@ else the upper bound of for the iteration number is increased. The algorithm is 
 %
 
 \newpage
-\begin{lstlisting}[
-    language=Python, 
-    title={Implementation of the Dürr \& Høyer Quantum Minimum Finding algorithm.}, 
-    label={lst:min_impl},              
-    basicstyle=\ttfamily\small,    
-    backgroundcolor=\color{gray!5},
-    frame=single, 
-    rulecolor=\color{gray!40},     
-    framesep=5pt,                 
-    numbers=left, 
-    numberstyle=\tiny\color{gray}, 
-    numbersep=10pt,                
-    commentstyle=\color{green!50!black}\itshape, 
-    keywordstyle=\color{blue}\bfseries, 
-    stringstyle=\color{red!80!black},
-    showstringspaces=false,
-    breaklines=true,
-    aboveskip=1.5em,              
-    belowskip=1.5em                
-]
+\begin{center}
+    \textbf{Implementation of the Dürr \& Høyer Quantum Minimum Finding algorithm.}
+    \label{lst:min_impl}          
 
+\begin{minted}[
+    linenos, 
+    bgcolor=black!5,
+    breaklines, 
+    style=tango, 
+    frame=single,
+    fontsize=\small, 
+    xleftmargin=15pt 
+]{python}
 def quantum_find_minimum(arr: List[int], shots: int = 1024) -> int:
     simulator = AerSimulator()
     num_qubits = (n - 1).bit_length()
@@ -128,4 +112,5 @@ def quantum_find_minimum(arr: List[int], shots: int = 1024) -> int:
                 m = min(1.2 * m, sqrt)
 
     return best_idx
-\end{lstlisting}
+\end{minted}
+\end{center}

@@ -5,28 +5,19 @@ Qiskit framework.
 Simlary as in the algorithm overview, the implementaiton is divided into two component, a function that constructs and executes 
 the QPE circuit with provided number of evaluation qubits, and a wrapper that manages the precision scaling.
 
-\newpage
-\begin{lstlisting}[
-    language=Python, 
-    title={Core subroutine for executing the Quantum Counting QPE circuit.}, 
-    label={lst:count_core},              
-    basicstyle=\ttfamily\small,    
-    backgroundcolor=\color{gray!5},
-    frame=single, 
-    rulecolor=\color{gray!40},     
-    framesep=5pt,                 
-    numbers=left, 
-    numberstyle=\tiny\color{gray}, 
-    numbersep=10pt,                
-    commentstyle=\color{green!50!black}\itshape, 
-    keywordstyle=\color{blue}\bfseries, 
-    stringstyle=\color{red!80!black},
-    showstringspaces=false,
-    breaklines=true,
-    aboveskip=1.5em,              
-    belowskip=1.5em                
-]
+\begin{center}
+    \textbf{Core subroutine for executing the Quantum Counting QPE circuit.}
+    \label{lst:count_core}          
 
+\begin{minted}[
+    linenos, 
+    bgcolor=black!5,
+    breaklines, 
+    style=tango, 
+    frame=single,
+    fontsize=\small, 
+    xleftmargin=15pt 
+]{python}
 def _quantum_counting_core(oracle: PhaseOracleGate, num_qubits: int, m: int, shots: int) -> float:
     N = 2 ** num_qubits
     simulator = AerSimulator()
@@ -46,10 +37,8 @@ def _quantum_counting_core(oracle: PhaseOracleGate, num_qubits: int, m: int, sho
 
     qc.h(qr_count)
     qc.h(qr_state)
-
     for j in range(m):
-        iterations = 2 ** j
-        c_grover_pow = grover_op.power(iterations).control(1, annotated=False)
+        c_grover_pow = grover_op.power(2 ** j).control(1, annotated=False)
         qc.append(c_grover_pow, [qr_count[j]] + qr_state[:])
 
     qc.append(QFTGate(m).inverse(), qr_count)
@@ -57,38 +46,29 @@ def _quantum_counting_core(oracle: PhaseOracleGate, num_qubits: int, m: int, sho
     compiled_qc = transpile(qc, simulator)
     job = simulator.run(compiled_qc, shots=shots)
     counts = job.result().get_counts()
-
-    most_frequent_bitstring = max(counts, key=counts.get)
-    if ' ' in most_frequent_bitstring:
-        most_frequent_bitstring = most_frequent_bitstring.split()[0]
-    decimal_value = int(most_frequent_bitstring, 2)
+    most_freq_bitstr = max(counts, key=counts.get)
+    if ' ' in most_freq_bitstr:
+        most_freq_bitstr = most_freq_bitstr.split()[0]
+    decimal_value = int(most_freq_bitstr, 2)
     phase = decimal_value / (2 ** m)
-
     return N * (math.sin(math.pi * phase) ** 2)
-\end{lstlisting}
-
+\end{minted}
+\end{center}
 
 \newpage
-\begin{lstlisting}[
-    language=Python, 
-    title={Implementation of the Adaptive Two-Pass Quantum Counting logic.}, 
-    label={lst:count_adaptive},              
-    basicstyle=\ttfamily\small,    
-    backgroundcolor=\color{gray!5},
-    frame=single, 
-    rulecolor=\color{gray!40},     
-    framesep=5pt,                 
-    numbers=left, 
-    numberstyle=\tiny\color{gray}, 
-    numbersep=10pt,                
-    commentstyle=\color{green!50!black}\itshape, 
-    keywordstyle=\color{blue}\bfseries, 
-    stringstyle=\color{red!80!black},
-    showstringspaces=false,
-    breaklines=true,
-    aboveskip=1.5em,              
-    belowskip=1.5em                
-]
+\begin{center}
+    \textbf{Implementation of the Adaptive Two-Pass Quantum Counting logic.}
+    \label{lst:count_adaptive}          
+
+\begin{minted}[
+    linenos, 
+    bgcolor=black!5,
+    breaklines, 
+    style=tango, 
+    frame=single,
+    fontsize=\small, 
+    xleftmargin=15pt 
+]{python}
 def quantum_counting(oracle: PhaseOracleGate, num_qubits: int, shots: int = 1024) -> int:
     if oracle is None:
         return 0
@@ -112,4 +92,5 @@ def quantum_counting(oracle: PhaseOracleGate, num_qubits: int, shots: int = 1024
     M_exact = _quantum_counting_core(oracle, num_qubits, m_exact, shots)
 
     return round(M_exact)
-\end{lstlisting}
+\end{minted}
+\end{center}

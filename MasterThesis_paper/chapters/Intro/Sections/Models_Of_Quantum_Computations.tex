@@ -67,10 +67,9 @@ researchers created the groundwork for defining what quantum computers can solve
 %
 \subsection{Equivalence of QTMs and Quantum Circuits}
 
-While the QTM is an ideal framework for formal proofs, it is hard to use for algorithm design. 
+While the QTM is an ideal framework for formal proofs, it is inconvenient for algorithm design. 
 Due to that, almost all quantum algorithms are written using the much more intuitive quantum circuit model. 
-The reason we can switch between these two models without sing any formality it is because 
-of a theorem by Andrew Yao in 1993.
+The reason we can switch between these two models without losing any formality is a theorem created by Andrew Yao in 1993.
 
 \begin{theorem}[Yao's Equivalence \cite{yao1993}]
 Any computation that successfully halts in time $T(n)$ on a Quantum Turing Machine can be simulated by 
@@ -84,13 +83,12 @@ QTM in a time bounded by a polynomial of $S(n)$.
 \vspace{0.5em}
 
 Let's take a QTM that runs for $T(n)$ steps. 
-In that time, its tape head can only move at most $T(n)$ cells away from the start. 
-Because the space is bounded from above, 
-we can construct a quantum circuit where each qubit represents a specific cell on that tape. 
+In that time, the non-zero amplitudes of the tape head position are confined to at most $T(n)$ cells away from the start. 
+Because the space is bounded from above, we can construct a quantum circuit where each qubit represents a specific cell on that tape. 
 Since the QTM reads exactly one cell at a time, a single step of the machine translates to a small layer 
 of quantum logic gates. 
 
-To simulate the run from the beggining to the end, we will just connect $T(n)$ of these gate layers together. 
+To simulate the run from the beginning to the end, we will just connect $T(n)$ of these gate layers together. 
 To handle the fact that the tape head might be in a superposition of different locations, 
 we use controlled-SWAP gates to route information. 
 This ensures the final circuit size only grows to about $\bigO(T(n)^2)$.
@@ -104,7 +102,7 @@ First, the machine computes the blueprint of the required circuit.
 The QTM then uses its tape to hold the logical states of the circuit's qubits. 
 
 It reads the generated blueprint one gate at a time. 
-To apply a gate, the QTM moves its head to the correct "qubit" cells and applies the unitary matrix. 
+To apply a gate, the QTM moves its head to the correct ``qubit'' cells and applies the unitary matrix. 
 Moving the head back and forth to connect non-adjacent qubits takes some time, but this time only scales polynomially. 
 Because of this, the simulation is efficient.
 \end{proof}
@@ -119,13 +117,13 @@ While the QTM and circuit models cover standard operations, some new algorithms 
 %
 %
 
-Algorithms like HHL for solving big linear equations \cite{harrow2009} and quantum machine learning 
+Algorithms like HHL for solving big linear equations and quantum machine learning 
 need to process big amounts of classical data. 
 %
 %
 
 To load this data without destroying their quantum speedups, 
-they rely on a specialized theoretical hardware called QRAM \cite{giovannetti2008}.
+they rely on a specialized theoretical hardware called QRAM .
 %
 %
 
@@ -151,7 +149,7 @@ In the quantum world, this approach will be a disaster.
 Forcing the address qubits to interact with millions of logic gates in the same time opens the door to noise from the environment, 
 causing the superposition to collapse instantly, which is known as decoherence.
 
-To solve this problem, Giovannetti et al. proposed a better way: the \textit{bucket-brigade architecture} \cite{giovannetti2008}. 
+To solve this problem, Giovannetti et al. proposed a better way: the \textit{bucket-brigade architecture} . 
 Instead of a massive connection, the memory is organized into a binary routing tree.
 
 When a quantum address goes into the root of the tree, it acts like a train that flips the switches along its specific path. 

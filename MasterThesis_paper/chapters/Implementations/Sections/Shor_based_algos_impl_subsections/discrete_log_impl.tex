@@ -11,39 +11,26 @@ The \texttt{DiscreteLogAlgorithm} class handles the quantum registers and gates.
 It uses the provided \texttt{ModMultBuilder} to append the required controlled operations and returns the circut that was more precisely 
 described in theoretical sections.
 
-\newpage
-\begin{lstlisting}[
-    language=Python, 
-    title={Implementation of the Quantum Circuit Builder for Discrete Logarithm.}, 
-    label={lst:discrete_log_builder},              
-    basicstyle=\ttfamily\small,    
-    backgroundcolor=\color{gray!5},
-    frame=single, 
-    rulecolor=\color{gray!40},     
-    framesep=5pt,                 
-    numbers=left, 
-    numberstyle=\tiny\color{gray}, 
-    numbersep=10pt,                
-    commentstyle=\color{green!50!black}\itshape, 
-    keywordstyle=\color{blue}\bfseries, 
-    stringstyle=\color{red!80!black},
-    showstringspaces=false,
-    breaklines=true,
-    aboveskip=1.5em,              
-    belowskip=1.5em                
-]
+\begin{center}
+    \textbf{Implementation of the Quantum Circuit Builder for Discrete Logarithm.}
+    \label{lst:discrete_log_builder}          
+
+\begin{minted}[
+    linenos, 
+    bgcolor=black!5,
+    breaklines, 
+    style=tango, 
+    frame=single,
+    fontsize=\small, 
+    xleftmargin=15pt 
+]{python}
 class DiscreteLogAlgorithm:
-    def __init__(self, g: int, y: int, p: int, mult_builder: ModMultBuilder):
-        self.g, self.y, self.p = g, y, p
+    def __init__(self, g: int, y: int, p: int, mult_builder):
+        self.g, self.y, self.p, self.r = g, y, p, p - 1
         self.mult_builder = mult_builder
-        self.r = p - 1
         self.n_target = math.ceil(math.log2(self.p))
         self.n_control = math.ceil(math.log2(self.r)) + 2
-        self.reg_a = QuantumRegister(self.n_control, 'a')
-        self.reg_b = QuantumRegister(self.n_control, 'b')
-        self.reg_x = QuantumRegister(self.n_target, 'x')
-        self.cr_a = ClassicalRegister(self.n_control, 'meas_a')
-        self.cr_b = ClassicalRegister(self.n_control, 'meas_b')
+        # ... Initialization of quantum and classic registers
 
     def build_circuit(self) -> QuantumCircuit:
         extra_regs = self.mult_builder.get_extra_registers(self.n_target)
@@ -51,28 +38,25 @@ class DiscreteLogAlgorithm:
         qc.h(self.reg_a)
         qc.h(self.reg_b)
         qc.x(self.reg_x[0])
-
         for i in range(self.n_control):
             mult_gate = self.mult_builder.build_controlled_gate(self.g, self.p, 2 ** i, self.n_target)
-            qubits_to_attach = [self.reg_a[i]] + self.reg_x[:]
-            for reg in extra_regs:
-                qubits_to_attach += reg[:]
-            qc.append(mult_gate, qubits_to_attach)
+            q_to_attach = [self.reg_a[i]] + self.reg_x[:]
+            q_to_attach += [q for reg in extra_regs for q in reg]
+            qc.append(mult_gate, q_to_attach)
 
         y_inv = pow(self.y, -1, self.p)
         for i in range(self.n_control):
             mult_gate = self.mult_builder.build_controlled_gate(y_inv, self.p, 2 ** i, self.n_target)
-            qubits_to_attach = [self.reg_b[i]] + self.reg_x[:]
-            for reg in extra_regs:
-                qubits_to_attach += reg[:]
-            qc.append(mult_gate, qubits_to_attach)
-
+            q_to_attach = [self.reg_b[i]] + self.reg_x[:]
+            q_to_attach += [q for reg in extra_regs for q in reg]
+            qc.append(mult_gate, q_to_attach)
         qc.append(QFTGate(self.n_control).inverse(), self.reg_a)
         qc.append(QFTGate(self.n_control).inverse(), self.reg_b)
         qc.measure(self.reg_a, self.cr_a)
         qc.measure(self.reg_b, self.cr_b)
         return qc
-\end{lstlisting}
+\end{minted}
+\end{center}
 
 \subsubsection{Classical Wrapper and Post-Processing}
 
@@ -80,26 +64,19 @@ The \texttt{solve\_discrete\_log} function orchestrates the simulation and follo
 dicrete log quantum algorithm. The implemenation of it will look as follows:
 
 % \newpage
-\begin{lstlisting}[
-    language=Python, 
-    title={Classical control flow and Diophantine post-processing.}, 
-    label={lst:discrete_log_wrapper},              
-    basicstyle=\ttfamily\small,    
-    backgroundcolor=\color{gray!5},
-    frame=single, 
-    rulecolor=\color{gray!40},     
-    framesep=5pt,                 
-    numbers=left, 
-    numberstyle=\tiny\color{gray}, 
-    numbersep=10pt,                
-    commentstyle=\color{green!50!black}\itshape, 
-    keywordstyle=\color{blue}\bfseries, 
-    stringstyle=\color{red!80!black},
-    showstringspaces=false,
-    breaklines=true,
-    aboveskip=1.5em,              
-    belowskip=1.5em                
-]
+\begin{center}
+    \textbf{Classical control flow and Diophantine post-processing.}
+    \label{lst:discrete_log_wrapper}          
+
+\begin{minted}[
+    linenos, 
+    bgcolor=black!5,
+    breaklines, 
+    style=tango, 
+    frame=single,
+    fontsize=\small, 
+    xleftmargin=15pt 
+]{python}
 def solve_discrete_log(g, y, p, mod_builder) -> int:
     for _ in range(max_attempts):
         algorithm = DiscreteLogAlgorithm(g, y, p, mod_builder)
@@ -137,4 +114,5 @@ def solve_discrete_log(g, y, p, mod_builder) -> int:
                 return x_candidate
 
     return None
-\end{lstlisting}
+\end{minted}
+\end{center}

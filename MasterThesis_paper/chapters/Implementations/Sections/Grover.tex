@@ -1,15 +1,14 @@
 \section{Grover implementations}
 
 
-\subsection{Classical Grover Implementation}
+\subsection{Classical Grover implementation}
 
-Trying to put the theory of the algorithm to a practical implementation results in the necessity of decomposing the abstract 
-operators into elementary hardware instructions. 
-In our case the algorithm was implemented using the Qiskit quantum framework \cite{qiskit2023}.
+Having established the simulation environment, we can now use it to implement the Grover's algorithm. 
+The implementation requires from us to decompose the abstract operators into elementary instructions supported by Qiskit.
 
 \bigskip
 The design architecture isolates the problem specific Oracle (as it will be given on the input) 
-from the generalized Grover Diffuser ($U_s$). 
+from the generalized Grover Diffuser ($U_s$) from \Cref{sec:grover}. 
 To create the diffuser expression $2\ket{s}\bra{s} - I$, it will be required to use a specific sequence of basic gates. 
 As shown in code below, the quantum circuit will be constructed as follows:
 \begin{enumerate}
@@ -27,46 +26,35 @@ As shown in code below, the quantum circuit will be constructed as follows:
 \end{enumerate}
 
 % for now at least 
-\newpage
-\begin{lstlisting}[
-    language=Python, 
-    title={Construction of the Diffusion Operator ($U_s$) using Qiskit.}, 
-    label={lst:diffuser},              
-    basicstyle=\ttfamily\small,    
-    backgroundcolor=\color{gray!5},
-    frame=single, 
-    rulecolor=\color{gray!40},     
-    framesep=5pt,                 
-    numbers=left, 
-    numberstyle=\tiny\color{gray}, 
-    numbersep=10pt,                
-    commentstyle=\color{green!50!black}\itshape, 
-    keywordstyle=\color{blue}\bfseries, 
-    stringstyle=\color{red!80!black},
-    showstringspaces=false,
-    breaklines=true,
-    aboveskip=1.5em,              
-    belowskip=1.5em                
-]
+\begin{center}
+    \textbf{Construction of the Diffusion Operator ($U_s$) using Qiskit.}
+    \label{lst:diffuser}          
+
+\begin{minted}[
+    linenos, 
+    bgcolor=black!5,
+    breaklines, 
+    style=tango, 
+    frame=single,
+    fontsize=\small, 
+    xleftmargin=15pt 
+]{python}
 def _build_diffuser(self) -> QuantumCircuit:
     qc = QuantumCircuit(self.num_qubits, name="Diffuser")
+    target_qubit = self.num_qubits - 1
+    control_qubits = list(range(self.num_qubits - 1))
 
     qc.h(range(self.num_qubits))
     qc.x(range(self.num_qubits))
-
-    target_qubit = self.num_qubits - 1
-    control_qubits = list(range(self.num_qubits - 1))
-    
     qc.h(target_qubit)
     if control_qubits:
         qc.mcx(control_qubits, target_qubit)
     qc.h(target_qubit)
-
     qc.x(range(self.num_qubits))
     qc.h(range(self.num_qubits))
-
     return qc
-\end{lstlisting}
+\end{minted}
+\end{center}
 
 
 \subsection{Implementation of Exact Quantum Search}
@@ -80,28 +68,19 @@ The algorithm performs standard iterations first. Then it calculates the remaini
 %
 %
 
-\newpage
+\begin{center}
+    \textbf{Implementation of the Exact Quantum Search algorithm.}
+    \label{lst:exact_impl}          
 
-\begin{lstlisting}[
-    language=Python, 
-    title={Implementation of the Exact Quantum Search algorithm.}, 
-    label={lst:exact_impl},              
-    basicstyle=\ttfamily\small,    
-    backgroundcolor=\color{gray!5},
-    frame=single, 
-    rulecolor=\color{gray!40},     
-    framesep=5pt,                 
-    numbers=left, 
-    numberstyle=\tiny\color{gray}, 
-    numbersep=10pt,                
-    commentstyle=\color{green!50!black}\itshape, 
-    keywordstyle=\color{blue}\bfseries, 
-    stringstyle=\color{red!80!black},
-    showstringspaces=false,
-    breaklines=true,
-    aboveskip=1.5em,              
-    belowskip=1.5em                
-]
+\begin{minted}[
+    linenos, 
+    bgcolor=black!5,
+    breaklines, 
+    style=tango, 
+    frame=single,
+    fontsize=\small, 
+    xleftmargin=15pt 
+]{python}
 class GroverAlgorithmExact(GroverAlgorithmBase):
     def __init__(self, oracle):
         super().__init__(oracle)
@@ -111,35 +90,26 @@ class GroverAlgorithmExact(GroverAlgorithmBase):
         qc = QuantumCircuit(self.num_qubits, name=f"U_s")
         qc.h(range(self.num_qubits))
         qc.x(range(self.num_qubits))
-
         if self.num_qubits > 1:
             mcphase = MCPhaseGate(angle, self.num_qubits - 1)
             qc.append(mcphase, range(self.num_qubits))
         else:
             qc.p(angle, 0)
-
         qc.x(range(self.num_qubits))
         qc.h(range(self.num_qubits))
         return qc
 
-    def build_circuit(self, num_solutions: int = None):
-        if number_of_solutions is None or number_of_solutions < 1:
-            raise ValueError("Invalid number of solutions.")
-
+    def build_circuit(self, num_solutions: int = 1):
         n_states = 2 ** self.num_qubits
         theta = 2 * np.arcsin(np.sqrt(num_solutions / n_states))
-        exact_iters_float = (np.pi / (2 * theta)) - 0.5
-        iterations = max(0, math.floor(exact_iters_float))
-
+        num_of_it = max(0, math.floor((np.pi / (2 * theta)) - 0.5))
         qc = QuantumCircuit(self.num_qubits, self.num_qubits)
         qc.h(range(self.num_qubits))
-
-        for _ in range(iterations):
+        for _ in range(num_of_it):
             qc.compose(self.oracle, inplace=True)
             qc.compose(self.standard_diffuser, inplace=True)
 
-        # Perform the final fractional iteration
-        remaining_angle = np.pi/2 - (iterations + 0.5) * theta
+        remaining_angle = np.pi/2 - (num_of_it + 0.5) * theta
         if remaining_angle > 1e-5:
             final_phase = 2 * remaining_angle 
             final_diffuser = self._build_diffuser(final_phase)
@@ -148,7 +118,8 @@ class GroverAlgorithmExact(GroverAlgorithmBase):
 
         qc.measure(range(self.num_qubits), range(self.num_qubits))
         return qc
-\end{lstlisting}
+\end{minted}
+\end{center}
 %
 %
 
@@ -164,27 +135,19 @@ oracle is constructed, but it may not always be such an easy case.
 
 % May not be needed later
 % \newpage
+\begin{center}
+    \textbf{Implementation of the Fixed-Point Quantum Search algorithm.}
+    \label{lst:fixed_impl}          
 
-\begin{lstlisting}[
-    language=Python, 
-    title={Implementation of the Fixed-Point Quantum Search algorithm.}, 
-    label={lst:fixed_impl},              
-    basicstyle=\ttfamily\small,    
-    backgroundcolor=\color{gray!5},
-    frame=single, 
-    rulecolor=\color{gray!40},     
-    framesep=5pt,                 
-    numbers=left, 
-    numberstyle=\tiny\color{gray}, 
-    numbersep=10pt,                
-    commentstyle=\color{green!50!black}\itshape, 
-    keywordstyle=\color{blue}\bfseries, 
-    stringstyle=\color{red!80!black},
-    showstringspaces=false,
-    breaklines=true,
-    aboveskip=1.5em,              
-    belowskip=1.5em                
-]
+\begin{minted}[
+    linenos, 
+    bgcolor=black!5,
+    breaklines, 
+    style=tango, 
+    frame=single,
+    fontsize=\small, 
+    xleftmargin=15pt 
+]{python}
 class GroverAlgorithmFixedPoint(GroverAlgorithmBase):
     def __init__(self, oracle):
         super().__init__(oracle)
@@ -221,4 +184,5 @@ class GroverAlgorithmFixedPoint(GroverAlgorithmBase):
 
         qc.measure(range(self.num_qubits), range(self.num_qubits))
         return qc
-\end{lstlisting}
+\end{minted}
+\end{center}

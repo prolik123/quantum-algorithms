@@ -6,7 +6,7 @@ Both algorithms rely on finding the period of a modular exponentiation function,
 
 The algorithm begins by filtering out basic edge cases, such as even numbers and values less than $2$. 
 It then enters a loop bounded by the maximum number of attempts parameter $k$. 
-In each iteration, we randomly choose a $a$ and checked for non trivial common factors with $N$. 
+In each iteration, we randomly choose a $a$ and checked for non-trivial common factors with $N$. 
 If no common factor is found, the algorithm computes $a^{(N-1)/2} \pmod N$ and checks Euler's criterion as descirbed in Section \ref{sec:prime_testing}. 
 If the criterion is met we proceed to checking if our $a$ is a primitive root, using order finding algorithm, by checking if the order $r = N - 1$.
 The implementation in Qiskit is shown below:
@@ -14,27 +14,21 @@ The implementation in Qiskit is shown below:
 %
 
 
-% \newpage
-\begin{lstlisting}[
-    language=Python, 
-    title={Implementation of the Donis-Vela and Garcia-Escartin Quantum Primality Test.}, 
-    label={lst:prime_impl},              
-    basicstyle=\ttfamily\small,    
-    backgroundcolor=\color{gray!5},
-    frame=single, 
-    rulecolor=\color{gray!40},     
-    framesep=5pt,                
-    numbers=left, 
-    numberstyle=\tiny\color{gray}, 
-    numbersep=10pt,                
-    commentstyle=\color{green!50!black}\itshape, 
-    keywordstyle=\color{blue}\bfseries, 
-    stringstyle=\color{red!80!black},
-    showstringspaces=false,
-    breaklines=true,
-    aboveskip=1.5em,              
-    belowskip=1.5em                
-]
+\newpage
+
+\begin{center}
+    \textbf{Implementation of the Donis-Vela and Garcia-Escartin Quantum Primality Test.}
+    \label{lst:prime_impl}          
+
+\begin{minted}[
+    linenos, 
+    bgcolor=black!5,
+    breaklines, 
+    style=tango, 
+    frame=single,
+    fontsize=\small, 
+    xleftmargin=15pt 
+]{python}
 def is_prime(N: int, mod_builder: ModMultBuilder, shots: int = 1024, max_attempts: int = 3) -> bool:
 
     # ... ( trivial edge case checks omitted ) ...
@@ -71,4 +65,5 @@ def is_prime(N: int, mod_builder: ModMultBuilder, shots: int = 1024, max_attempt
         attempt += 1
 
     return False
-\end{lstlisting}
+\end{minted}
+\end{center}
