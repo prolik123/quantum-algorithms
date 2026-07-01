@@ -20,28 +20,19 @@ To extract the period $r$, we use the \texttt{Fraction} class combined with \tex
 which efficiently performs the Continued Fractions Algorithm to find the closest fraction whose denominator is less than $N$. 
 At the end of the algorithm, we verify the period and compute the factors using the greatest common divisor.
 
-\newpage
-\begin{lstlisting}[
-    language=Python, 
-    title={Classical control flow, phase extraction, and post-processing.}, 
-    label={lst:shor_classical},              
-    basicstyle=\ttfamily\small,    
-    backgroundcolor=\color{gray!5},
-    frame=single, 
-    rulecolor=\color{gray!40},     
-    framesep=5pt,                 
-    numbers=left, 
-    numberstyle=\tiny\color{gray}, 
-    numbersep=10pt,                
-    commentstyle=\color{green!50!black}\itshape, 
-    keywordstyle=\color{blue}\bfseries, 
-    stringstyle=\color{red!80!black},
-    showstringspaces=false,
-    breaklines=true,
-    aboveskip=1.5em,              
-    belowskip=1.5em                
-]
+\begin{center}
+    \textbf{Classical control flow, phase extraction, and post-processing.}
+    \label{lst:shor_classical}          
 
+\begin{minted}[
+    linenos, 
+    bgcolor=black!5,
+    breaklines, 
+    style=tango, 
+    frame=single,
+    fontsize=\small, 
+    xleftmargin=15pt 
+]{python}
 def factorize(N, max_attempts=5) -> tuple[int, int]
     # ... (trivial checks omitted for brevity) ...
 
@@ -73,7 +64,8 @@ def factorize(N, max_attempts=5) -> tuple[int, int]
                 return f1, f2
                     
         attempt += 1
-\end{lstlisting}
+\end{minted}
+\end{center}
 
 
 \subsection{Quantum Circuit Architecture}
@@ -96,26 +88,19 @@ The core structure consists of:
 \end{enumerate}
 
 \newpage
-\begin{lstlisting}[
-    language=Python, 
-    title={Main Shor circuit builder using the ModMultBuilder strategy pattern.}, 
-    label={lst:shor_base},              
-    basicstyle=\ttfamily\small,    
-    backgroundcolor=\color{gray!5},
-    frame=single, 
-    rulecolor=\color{gray!40},     
-    framesep=5pt,                 
-    numbers=left, 
-    numberstyle=\tiny\color{gray}, 
-    numbersep=10pt,                
-    commentstyle=\color{green!50!black}\itshape, 
-    keywordstyle=\color{blue}\bfseries, 
-    stringstyle=\color{red!80!black},
-    showstringspaces=false,
-    breaklines=true,
-    aboveskip=1.5em,              
-    belowskip=1.5em                
-]
+\begin{center}
+    \textbf{Main Shor circuit builder using the ModMultBuilder strategy pattern.}
+    \label{lst:shor_base}          
+
+\begin{minted}[
+    linenos, 
+    bgcolor=black!5,
+    breaklines, 
+    style=tango, 
+    frame=single,
+    fontsize=\small, 
+    xleftmargin=15pt 
+]{python}
 class ModMultBuilder(ABC):
     @abstractmethod
     def build_controlled_gate(self, base: int, modulus: int, power: int, num_target_qubits: int):
@@ -156,7 +141,8 @@ class ShorFactoringAlgorithm:
         qc.append(QFTGate(self.n_count).inverse(), self.count_reg)
         qc.measure(self.count_reg, self.c_reg)
         return qc
-\end{lstlisting}
+\end{minted}
+\end{center}
 
 \subsection{Explicit Unitary Implementation}
 
@@ -170,26 +156,19 @@ However, it can be used for validating the phase estimation logic and for showin
 as also this approach is for now the fastest one in runtime in qiskit.
 
 % \newpage
-\begin{lstlisting}[
-    language=Python, 
-    title={Explicit matrix construction for the Unitary $U_a$ operator.}, 
-    label={lst:shor_unitary},              
-    basicstyle=\ttfamily\small,    
-    backgroundcolor=\color{gray!5},
-    frame=single, 
-    rulecolor=\color{gray!40},     
-    framesep=5pt,                 
-    numbers=left, 
-    numberstyle=\tiny\color{gray}, 
-    numbersep=10pt,                
-    commentstyle=\color{green!50!black}\itshape, 
-    keywordstyle=\color{blue}\bfseries, 
-    stringstyle=\color{red!80!black},
-    showstringspaces=false,
-    breaklines=true,
-    aboveskip=1.5em,              
-    belowskip=1.5em                
-]
+\begin{center}
+    \textbf{Explicit matrix construction for the Unitary $U_a$ operator.}
+    \label{lst:shor_unitary}          
+
+\begin{minted}[
+    linenos, 
+    bgcolor=black!5,
+    breaklines, 
+    style=tango, 
+    frame=single,
+    fontsize=\small, 
+    xleftmargin=15pt 
+]{python}
 class UnitaryModMultBuilder(ModMultBuilder):
     def build_controlled_gate(self, base: int, modulus: int, power: int, num_target_qubits: int):
 
@@ -205,7 +184,8 @@ class UnitaryModMultBuilder(ModMultBuilder):
                 U[y, y] = 1
         label = f"({base}^{power})mod{modulus}"
         return UnitaryGate(U, label=label).control(1)
-\end{lstlisting}
+\end{minted}
+\end{center}
 
 \subsection{QFT-Based Modular Arithmetic Implementation (\texorpdfstring{$\bigO(L^4)$}{O(L4)})}
 
@@ -259,26 +239,19 @@ The states of the target and accumulator are swapped.
 The accumulator is uncomputed using the modular inverse $a^{-1} \pmod N$, returning the temporary state to $\ket{0}$.
 
 \newpage
-\begin{lstlisting}[
-    language=Python, 
-    title={Step-by-step construction of the QFT Modular Addition and Multiplication.}, 
-    label={lst:shor_mult_gate},              
-    basicstyle=\ttfamily\small,    
-    backgroundcolor=\color{gray!5},
-    frame=single, 
-    rulecolor=\color{gray!40},     
-    framesep=5pt,                
-    numbers=left, 
-    numberstyle=\tiny\color{gray}, 
-    numbersep=10pt,                
-    commentstyle=\color{green!50!black}\itshape, 
-    keywordstyle=\color{blue}\bfseries, 
-    stringstyle=\color{red!80!black},
-    showstringspaces=false,
-    breaklines=true,
-    aboveskip=1.5em,              
-    belowskip=1.5em                
-]
+\begin{center}
+    \textbf{Step-by-step construction of the QFT Modular Addition and Multiplication.}
+    \label{lst:shor_mult_gate}          
+
+\begin{minted}[
+    linenos, 
+    bgcolor=black!5,
+    breaklines, 
+    style=tango, 
+    frame=single,
+    fontsize=\small, 
+    xleftmargin=15pt 
+]{python}
 class N4ModMultBuilder(ModMultBuilder):
     def get_extra_registers(self, num_target_qubits: int):
         return [QuantumRegister(num_target_qubits, 'accum'), QuantumRegister(1, 'aux')]
@@ -332,7 +305,8 @@ class N4ModMultBuilder(ModMultBuilder):
         sub_qc.append(inv_mult, [ctrl[0]] + x_reg[:] + accum_reg[:] + [aux_reg[0]])
 
         return sub_qc.to_gate()
-\end{lstlisting}
+\end{minted}
+\end{center}
 
 \subsubsection{Gate Complexity and the \texorpdfstring{$\bigO(L^4)$}{O(L4)} Overhead}
 
@@ -380,26 +354,19 @@ During the execution of the $U_a^{2^i}$ operator, the multiplication evaluates i
 The states of the target and accumulator registers are then swapped. 
 At the end, to free the accumulator for the next multiplication cycle, the state is uncomputed using the modular inverse $a^{-1} \pmod N$. 
 \newpage
-\begin{lstlisting}[
-    language=Python, 
-    title={Ripple-Carry Adder Implementation for $\bigO(L^3)$ Shor's Algorithm.}, 
-    label={lst:shor_rca_impl},              
-    basicstyle=\ttfamily\small,    
-    backgroundcolor=\color{gray!5},
-    frame=single, 
-    rulecolor=\color{gray!40},     
-    framesep=5pt,                
-    numbers=left, 
-    numberstyle=\tiny\color{gray}, 
-    numbersep=10pt,                
-    commentstyle=\color{green!50!black}\itshape, 
-    keywordstyle=\color{blue}\bfseries, 
-    stringstyle=\color{red!80!black},
-    showstringspaces=false,
-    breaklines=true,
-    aboveskip=1.5em,              
-    belowskip=1.5em                
-]
+\begin{center}
+    \textbf{Ripple-Carry Adder Implementation for $\bigO(L^3)$ Shor's Algorithm.}
+    \label{lst:shor_rca_impl}          
+
+\begin{minted}[
+    linenos, 
+    bgcolor=black!5,
+    breaklines, 
+    style=tango, 
+    frame=single,
+    fontsize=\small, 
+    xleftmargin=15pt 
+]{python}
 class N3ModMultBuilder(ModMultBuilder):
     def get_extra_registers(self, num_target_qubits: int):
         return [
@@ -459,4 +426,5 @@ class N3ModMultBuilder(ModMultBuilder):
         sub_qc.append(inv_multiplier, args)
 
         return sub_qc.to_gate()
-\end{lstlisting}
+\end{minted}
+\end{center}

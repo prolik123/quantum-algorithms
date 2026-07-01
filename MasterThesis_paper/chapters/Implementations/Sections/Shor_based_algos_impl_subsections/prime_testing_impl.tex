@@ -14,27 +14,21 @@ The implementation in Qiskit is shown below:
 %
 
 
-% \newpage
-\begin{lstlisting}[
-    language=Python, 
-    title={Implementation of the Donis-Vela and Garcia-Escartin Quantum Primality Test.}, 
-    label={lst:prime_impl},              
-    basicstyle=\ttfamily\small,    
-    backgroundcolor=\color{gray!5},
-    frame=single, 
-    rulecolor=\color{gray!40},     
-    framesep=5pt,                
-    numbers=left, 
-    numberstyle=\tiny\color{gray}, 
-    numbersep=10pt,                
-    commentstyle=\color{green!50!black}\itshape, 
-    keywordstyle=\color{blue}\bfseries, 
-    stringstyle=\color{red!80!black},
-    showstringspaces=false,
-    breaklines=true,
-    aboveskip=1.5em,              
-    belowskip=1.5em                
-]
+\newpage
+
+\begin{center}
+    \textbf{Implementation of the Donis-Vela and Garcia-Escartin Quantum Primality Test.}
+    \label{lst:prime_impl}          
+
+\begin{minted}[
+    linenos, 
+    bgcolor=black!5,
+    breaklines, 
+    style=tango, 
+    frame=single,
+    fontsize=\small, 
+    xleftmargin=15pt 
+]{python}
 def is_prime(N: int, mod_builder: ModMultBuilder, shots: int = 1024, max_attempts: int = 3) -> bool:
 
     # ... ( trivial edge case checks omitted ) ...
@@ -71,4 +65,5 @@ def is_prime(N: int, mod_builder: ModMultBuilder, shots: int = 1024, max_attempt
         attempt += 1
 
     return False
-\end{lstlisting}
+\end{minted}
+\end{center}
